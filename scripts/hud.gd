@@ -1,8 +1,8 @@
 extends Control
-## Timing ring, stamina, practice score and messages.
+## Everything drawn over the court: scoreboard, shot keys, timing ring, messages.
 
 const Shots := preload("res://scripts/shots.gd")
-const Player := preload("res://scripts/player.gd")
+const Athlete := preload("res://scripts/athlete.gd")
 
 const RING := 26.0          # size of the fixed circle to match
 const SPREAD := 130.0       # how fast the moving ring closes, pixels per second
@@ -10,26 +10,36 @@ const SPREAD := 130.0       # how fast the moving ring closes, pixels per second
 const GREEN := Color(0.35, 0.92, 0.45)
 const YELLOW := Color(1.0, 0.85, 0.30)
 const RED := Color(1.0, 0.42, 0.34)
+const PANEL := Color(0.05, 0.08, 0.14, 0.82)
+const ACCENT := Color(0.84, 0.93, 0.24)
 
-var player: Player
+var player: Athlete
 var camera: Camera3D
-var score := ""
-var help_time := 14.0
+var board: Array = []       # rows of {name, sets, games, points, serving}
+var note := ""              # small line under the scoreboard
+var speed_text := ""
+var keys: Array = []        # [[key, shot], ...]
+var keys_title := ""
+var hint := ""
+var lesson := {}            # {title, text, progress, goal}
 var _message := ""
+var _detail := ""
 var _message_color := Color.WHITE
 var _message_age := 9.0
 var _rating := ""
 var _rating_color := Color.WHITE
 var _rating_age := 9.0
+var _speed_age := 9.0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func say(text: String, color := Color.WHITE) -> void:
+func say(text: String, color := Color.WHITE, detail := "") -> void:
 	_message = text
+	_detail = detail
 	_message_color = color
 	_message_age = 0.0
 
@@ -40,63 +50,144 @@ func rate(rating: Dictionary) -> void:
 	_rating_age = 0.0
 
 
+func show_speed(text: String) -> void:
+	speed_text = text
+	_speed_age = 0.0
+
+
 func _process(delta: float) -> void:
 	_message_age += delta
 	_rating_age += delta
-	help_time -= delta
+	_speed_age += delta
 	queue_redraw()
 
 
-func _text(at: Vector2, text: String, size_px: int, color: Color, centred := false) -> void:
+func _width(text: String, size_px: int) -> float:
+	return get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+
+
+func _text(at: Vector2, text: String, size_px: int, color: Color, centred := false, outline := true) -> void:
 	var font := get_theme_default_font()
 	if centred:
-		at.x -= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x / 2.0
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 6,
-			Color(0, 0, 0, 0.55 * color.a))
+		at.x -= _width(text, size_px) / 2.0
+	if outline:
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 6,
+				Color(0, 0, 0, 0.55 * color.a))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
 
 
 func _draw() -> void:
-	_text(Vector2(28, 44), score, 22, Color.WHITE)
-	var bar := Rect2(28, size.y - 44, 220, 12)
+	_scoreboard()
+	_lesson()
+	_keys()
+	var bar := Rect2(28, size.y - 40, 200, 10)
 	draw_rect(bar.grow(3), Color(0, 0, 0, 0.45))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * player.stamina, bar.size.y)),
 			GREEN if player.stamina > 0.3 else RED)
-	_text(bar.position + Vector2(0, -10), "Stamina", 16, Color.WHITE)
-
-	if _message_age < 1.6:
-		var c := _message_color
-		c.a = clampf((1.6 - _message_age) * 3.0, 0.0, 1.0)
-		_text(Vector2(size.x / 2, size.y * 0.20), _message, 40, c, true)
-	if help_time > 0.0:
-		var c := Color(1, 1, 1, clampf(help_time, 0.0, 1.0))
-		_text(Vector2(size.x / 2, size.y - 66),
-				"WASD move and aim    Shift sprint    hold J flat, K topspin", 20, c, true)
-		_text(Vector2(size.x / 2, size.y - 36),
-				"Let go when the closing ring meets the circle    H help    Esc quit", 20, c, true)
+	_text(bar.position + Vector2(0, -9), "Stamina", 15, Color.WHITE)
+	if _speed_age < 3.0 and speed_text:
+		var w := _width(speed_text, 22) + 28
+		draw_rect(Rect2(size.x - w - 24, 22, w, 38), PANEL)
+		_text(Vector2(size.x - w - 10, 49), speed_text, 22, Color.WHITE, false, false)
+	if _message_age < 1.9:
+		var fade := clampf((1.9 - _message_age) * 3.0, 0.0, 1.0)
+		_text(Vector2(size.x / 2, size.y * 0.21), _message, 42, Color(_message_color, fade), true)
+		if _detail:
+			_text(Vector2(size.x / 2, size.y * 0.21 + 32), _detail, 21, Color(1, 1, 1, fade), true)
 	_timing_ring()
 
 
+func _scoreboard() -> void:
+	if board.is_empty():
+		return
+	var left := 24.0
+	var top := 20.0
+	var name_width := 0.0
+	for row in board:
+		name_width = maxf(name_width, _width(row.name, 19))
+	name_width += 42.0
+	for i in board.size():
+		var row: Dictionary = board[i]
+		var y := top + i * 34.0
+		draw_rect(Rect2(left, y, name_width, 32), PANEL)
+		if row.serving:
+			draw_circle(Vector2(left + 14, y + 16), 5.0, ACCENT)
+		_text(Vector2(left + 28, y + 23), row.name, 19, Color.WHITE, false, false)
+		var x := left + name_width
+		for done in row.sets:
+			draw_rect(Rect2(x, y, 30, 32), Color(0.16, 0.20, 0.30, 0.9))
+			_text(Vector2(x + 15, y + 23), str(done), 19, Color(0.8, 0.84, 0.9), true, false)
+			x += 30
+		draw_rect(Rect2(x, y, 32, 32), Color(0.15, 0.36, 0.66, 0.95))
+		_text(Vector2(x + 16, y + 23), str(row.games), 19, Color.WHITE, true, false)
+		x += 32
+		draw_rect(Rect2(x, y, 44, 32), Color(0.93, 0.95, 0.97, 0.95))
+		_text(Vector2(x + 22, y + 23), row.points, 19, Color(0.06, 0.09, 0.16), true, false)
+	if note:
+		_text(Vector2(left + 2, top + 92), note, 18, ACCENT)
+
+
+func _lesson() -> void:
+	if lesson.is_empty():
+		return
+	var lines: PackedStringArray = lesson.text.split("\n")
+	var width := _width(lesson.title, 24)
+	for line in lines:
+		width = maxf(width, _width(line, 17))
+	var height := 62.0 + lines.size() * 23.0 + (22.0 if lesson.goal > 0 else 0.0)
+	draw_rect(Rect2(24, 20, width + 36, height), PANEL)
+	draw_rect(Rect2(24, 20, 4, height), ACCENT)
+	_text(Vector2(42, 52), lesson.title, 24, Color.WHITE, false, false)
+	for i in lines.size():
+		_text(Vector2(42, 80 + i * 23), lines[i], 17, Color(0.86, 0.90, 0.95), false, false)
+	if lesson.goal > 0:
+		for i in lesson.goal:
+			var at := Vector2(50 + i * 24, height + 2)
+			if i < lesson.progress:
+				draw_circle(at, 7.5, GREEN)
+			else:
+				draw_arc(at, 7.0, 0, TAU, 20, Color(1, 1, 1, 0.5), 2.0, true)
+
+
+## The shot keys, down the left side so they never cover the player.
+func _keys() -> void:
+	if keys.is_empty():
+		return
+	var width := _width(keys_title, 18)
+	for pair in keys:
+		width = maxf(width, _width(pair[1], 18) + 48.0)
+	var top := size.y * 0.42
+	draw_rect(Rect2(24, top, width + 32, 44 + keys.size() * 38), PANEL)
+	_text(Vector2(40, top + 27), keys_title, 18, ACCENT, false, false)
+	for i in keys.size():
+		var y := top + 40 + i * 38
+		draw_rect(Rect2(40, y, 34, 30), Color(0.94, 0.96, 0.98))
+		draw_rect(Rect2(40, y + 27, 34, 3), Color(0.55, 0.60, 0.68))
+		_text(Vector2(57, y + 22), keys[i][0], 20, Color(0.06, 0.09, 0.16), true, false)
+		_text(Vector2(88, y + 22), keys[i][1], 18, Color.WHITE, false, false)
+	_text(Vector2(size.x / 2, size.y - 16), hint, 17, Color.WHITE, true)
+
+
 func _timing_ring() -> void:
-	var head := player.global_position + Vector3(0, 2.35, 0)
+	var head := player.global_position + Vector3(0, 2.45, 0)
 	if camera.is_position_behind(head):
 		return
 	var at := camera.unproject_position(head)
 	if _rating_age < 0.9:
-		var c := _rating_color
-		c.a = clampf((0.9 - _rating_age) * 3.0, 0.0, 1.0)
-		_text(at + Vector2(0, -34 - _rating_age * 22.0), _rating, 26, c, true)
-	if player.swinging or player.contact.is_empty():
+		_text(at + Vector2(0, -34 - _rating_age * 22.0), _rating, 26,
+				Color(_rating_color, clampf((0.9 - _rating_age) * 3.0, 0.0, 1.0)), true)
+	if player.swinging:
 		return
 	var wait := player.time_to_ideal()
 	if wait > 1.0 or wait < -Shots.WORST:
 		return
-	var charging := player.shot_type != ""
+	var charging := player.button != ""
 	var strength := 1.0 if charging else 0.45
+	var tolerance := player.window(player.button)
 	var color := RED
-	if absf(wait) <= Shots.PERFECT:
+	if absf(wait) <= Shots.PERFECT * tolerance:
 		color = GREEN
-	elif absf(wait) <= Shots.GOOD:
+	elif absf(wait) <= Shots.GOOD * tolerance:
 		color = YELLOW
 	elif wait > 0.0:
 		color = Color.WHITE

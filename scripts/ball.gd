@@ -11,6 +11,7 @@ var state := Physics.State.new(Vector3(0, -5, 0))
 var live := false
 var path := {}
 var path_age := 0.0
+var bounces := 0            # since it was last hit
 var _dots: Array[MeshInstance3D] = []
 var _history: Array[Vector3] = []
 var _visual: MeshInstance3D
@@ -53,18 +54,32 @@ func launch(from: Physics.State) -> void:
 	position = state.pos  # so nothing reads where the previous ball ended up
 	live = true
 	visible = true
+	bounces = 0
 	_history.clear()
 	_forecast()
+
+
+## Carried by a server: shown at `at`, not flying.
+func carry(at: Vector3) -> void:
+	live = false
+	visible = true
+	path = {}
+	position = at
+	state = Physics.State.new(at)
+	for dot in _dots:
+		dot.visible = false
 
 
 func stop() -> void:
 	live = false
 	visible = false
 	path = {}
+	for dot in _dots:
+		dot.visible = false
 
 
 func _forecast() -> void:
-	path = Physics.predict(state, 4.0, 1.0 / 120.0)
+	path = Physics.predict(state, 4.0, 1.0 / 120.0, bounces)
 	path_age = 0.0
 
 
@@ -75,6 +90,8 @@ func _physics_process(delta: float) -> void:
 	for i in 2:
 		var event := Physics.step(state, delta / 2.0)
 		if event != Physics.NONE and event != Physics.ROLL:
+			if event == Physics.BOUNCE:
+				bounces += 1
 			_forecast()
 			touched.emit(event, state.pos)
 	position = state.pos

@@ -8,10 +8,12 @@ enum { NONE, BOUNCE, ROLL, NET, NET_CORD }
 const GRAVITY := 9.81
 const DRAG := 0.0203       # 0.5 * air density * area * Cd / mass
 const LIFT := 0.0370       # 0.5 * air density * area / mass
-const RESTITUTION := 0.75  # hard court
-const FRICTION := 0.60     # hard court
 const INERTIA := 0.55      # hollow ball: I = 0.55 * m * r^2
 const R := Court.BALL_RADIUS
+
+## Set by the court being played on. Clay grips and bounces high, grass skids low.
+static var restitution := 0.75
+static var friction := 0.60
 
 
 class State:
@@ -94,20 +96,20 @@ static func bounce(s: State) -> void:
 	slip.y = 0
 	var push := Vector3.ZERO
 	if slip.length() > 0.001:
-		var slide := FRICTION * (1.0 + RESTITUTION) * down
+		var slide := friction * (1.0 + restitution) * down
 		var grip := slip.length() * INERTIA / (1.0 + INERTIA)
 		push = -slip.normalized() * minf(slide, grip)
-	s.vel = Vector3(s.vel.x + push.x, down * RESTITUTION, s.vel.z + push.z)
+	s.vel = Vector3(s.vel.x + push.x, down * restitution, s.vel.z + push.z)
 	s.spin += Vector3(0, -R, 0).cross(push) / (INERTIA * R * R)
 
 
 ## Future path as {pos, bounces}, one entry per `dt`. Stops at the second bounce.
-static func predict(from: State, seconds: float, dt: float) -> Dictionary:
+## `count` is how often the ball has bounced already.
+static func predict(from: State, seconds: float, dt: float, count := 0) -> Dictionary:
 	var s := State.new(from.pos, from.vel, from.spin)
 	var pos := PackedVector3Array([s.pos])
-	var bounces := PackedInt32Array([0])
+	var bounces := PackedInt32Array([count])
 	var landing := Vector3.INF
-	var count := 0
 	for i in int(seconds / dt):
 		var event := step(s, dt)
 		if event == BOUNCE:

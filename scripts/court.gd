@@ -21,3 +21,11 @@ static func is_in(p: Vector3, side: float) -> bool:
 	var depth := p.z * side
 	return depth > 0.0 and depth <= HALF_LENGTH + BALL_RADIUS \
 		and absf(p.x) <= SINGLES_HALF + BALL_RADIUS
+
+
+## True if a serve bouncing at `p` is in the box on side `side`, on the half given
+## by `half` (-1 is x < 0, +1 is x > 0).
+static func in_service_box(p: Vector3, side: float, half: float) -> bool:
+	var depth := p.z * side
+	return depth > 0.0 and depth <= SERVICE_LINE + BALL_RADIUS \
+		and p.x * half >= -BALL_RADIUS and absf(p.x) <= SINGLES_HALF + BALL_RADIUS
