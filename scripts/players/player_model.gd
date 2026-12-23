@@ -7,7 +7,7 @@ extends Node3D
 ## no rotation, so a bone's pose is simply "where it points now" against "where
 ## it points at rest" (see _aim).
 
-const Racket := preload("res://scripts/racket.gd")
+const Racket := preload("res://scripts/players/racket.gd")
 
 enum { GROUND, VOLLEY, OVERHEAD, UNDER }
 enum { PLAY, RELAXED, CELEBRATE, DOWN }

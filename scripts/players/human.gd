@@ -1,4 +1,4 @@
-extends "res://scripts/athlete.gd"
+extends "res://scripts/players/athlete.gd"
 ## You: keyboard or gamepad controls.
 
 const BUTTONS := ["flat", "topspin", "slice", "lob", "drop"]

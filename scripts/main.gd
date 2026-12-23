@@ -1,14 +1,14 @@
 extends Node
 ## Switches between the menus, a match and the training centre.
 
-const Menu := preload("res://scripts/menu.gd")
-const Match := preload("res://scripts/match.gd")
-const Training := preload("res://scripts/training.gd")
-const Controls := preload("res://scripts/controls.gd")
-const Settings := preload("res://scripts/settings.gd")
-const Sounds := preload("res://scripts/sounds.gd")
-const UI := preload("res://scripts/ui.gd")
-const Quality := preload("res://scripts/quality.gd")
+const Menu := preload("res://scripts/interface/menu.gd")
+const Match := preload("res://scripts/match/match.gd")
+const Training := preload("res://scripts/match/training.gd")
+const Controls := preload("res://scripts/system/controls.gd")
+const Settings := preload("res://scripts/system/settings.gd")
+const Sounds := preload("res://scripts/system/sounds.gd")
+const UI := preload("res://scripts/interface/ui.gd")
+const Quality := preload("res://scripts/system/quality.gd")
 
 var menu: Menu
 var game: Node3D             # the running match or training session

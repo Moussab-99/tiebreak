@@ -1,7 +1,7 @@
 extends Node3D
 ## The ball on screen: runs the physics and keeps a prediction of its path.
 
-const Physics := preload("res://scripts/ball_physics.gd")
+const Physics := preload("res://scripts/rules/ball_physics.gd")
 
 signal touched(event: int, at: Vector3)
 

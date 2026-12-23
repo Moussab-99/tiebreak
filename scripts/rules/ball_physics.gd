@@ -1,7 +1,7 @@
 extends RefCounted
 ## Tennis ball flight: gravity, air drag, spin curve, bounce and net contact.
 
-const Court := preload("res://scripts/court.gd")
+const Court := preload("res://scripts/rules/court.gd")
 
 enum { NONE, BOUNCE, ROLL, NET, NET_CORD }
 

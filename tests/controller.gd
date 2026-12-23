@@ -2,8 +2,8 @@ extends SceneTree
 ## Uses the menus and pause screen with controller events only.
 ## godot --path . --disable-vsync -s tests/controller.gd -- [folder for pictures]
 
-const Controls := preload("res://scripts/controls.gd")
-const Settings := preload("res://scripts/settings.gd")
+const Controls := preload("res://scripts/system/controls.gd")
+const Settings := preload("res://scripts/system/settings.gd")
 
 var main: Node
 var step := 0

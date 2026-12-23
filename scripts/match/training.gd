@@ -1,4 +1,4 @@
-extends "res://scripts/arena.gd"
+extends "res://scripts/match/arena.gd"
 ## Training centre: short lessons against a ball machine, with tips after each ball.
 
 const MACHINE := Vector3(0, 1.05, -12.4)

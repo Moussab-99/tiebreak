@@ -2,11 +2,11 @@ extends Node3D
 ## One tennis player on court: running, stamina, serving, swinging and contact.
 ## human.gd and ai.gd decide what to do; this does it.
 
-const Court := preload("res://scripts/court.gd")
-const Physics := preload("res://scripts/ball_physics.gd")
-const Shots := preload("res://scripts/shots.gd")
-const Model := preload("res://scripts/player_model.gd")
-const Ball := preload("res://scripts/ball.gd")
+const Court := preload("res://scripts/rules/court.gd")
+const Physics := preload("res://scripts/rules/ball_physics.gd")
+const Shots := preload("res://scripts/rules/shots.gd")
+const Model := preload("res://scripts/players/player_model.gd")
+const Ball := preload("res://scripts/match/ball.gd")
 
 signal struck(who: Node3D, info: Dictionary)
 signal released(rating: Dictionary)

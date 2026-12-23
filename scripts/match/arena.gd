@@ -1,21 +1,21 @@
 extends Node3D
 ## What a match and a training session share: court, ball, camera, HUD, sound.
 
-const Court := preload("res://scripts/court.gd")
-const Physics := preload("res://scripts/ball_physics.gd")
-const Shots := preload("res://scripts/shots.gd")
-const Stadium := preload("res://scripts/stadium.gd")
-const Courts := preload("res://scripts/courts.gd")
-const Roster := preload("res://scripts/roster.gd")
-const Ball := preload("res://scripts/ball.gd")
-const Athlete := preload("res://scripts/athlete.gd")
-const Human := preload("res://scripts/human.gd")
-const Ai := preload("res://scripts/ai.gd")
-const Hud := preload("res://scripts/hud.gd")
-const Sounds := preload("res://scripts/sounds.gd")
-const Controls := preload("res://scripts/controls.gd")
-const Quality := preload("res://scripts/quality.gd")
-const Settings := preload("res://scripts/settings.gd")
+const Court := preload("res://scripts/rules/court.gd")
+const Physics := preload("res://scripts/rules/ball_physics.gd")
+const Shots := preload("res://scripts/rules/shots.gd")
+const Stadium := preload("res://scripts/stadium/stadium.gd")
+const Courts := preload("res://scripts/rules/courts.gd")
+const Roster := preload("res://scripts/rules/roster.gd")
+const Ball := preload("res://scripts/match/ball.gd")
+const Athlete := preload("res://scripts/players/athlete.gd")
+const Human := preload("res://scripts/players/human.gd")
+const Ai := preload("res://scripts/players/ai.gd")
+const Hud := preload("res://scripts/interface/hud.gd")
+const Sounds := preload("res://scripts/system/sounds.gd")
+const Controls := preload("res://scripts/system/controls.gd")
+const Quality := preload("res://scripts/system/quality.gd")
+const Settings := preload("res://scripts/system/settings.gd")
 
 ## Camera height, distance behind the player, and zoom for each setting.
 const VIEWS := [[3.9, 8.6, 38.0], [5.3, 10.6, 36.0], [8.2, 12.2, 36.0]]

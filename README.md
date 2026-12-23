@@ -1,61 +1,144 @@
-# Tennis
+<div align="center">
 
-A 3D tennis game for Linux, made with Godot 4.8. Pick a professional, an opponent
-and a level, or learn the shots in the training centre.
+# 🎾 Drop Shot
 
-<p>
-<img src="media/menu.jpg" width="49%" alt="Main menu">
-<img src="media/clay.jpg" width="49%" alt="Clay court">
-<img src="media/night.jpg" width="49%" alt="Night match">
-<img src="media/grass.jpg" width="49%" alt="Grass at sunset">
-</p>
+**A 3D tennis game with real ball physics, eight star players and a training centre.**
 
-- Eight players with their own strengths, four levels, eight courts by day, sunset, night and indoors
-- Every shot: flat, topspin, slice, lob, drop, volleys, smashes and four serves, plus a quick tap to block
-- A training centre with seven lessons, slow-motion replays, and keyboard or controller
+For Linux and Windows. Play with a keyboard or a PS5 or Xbox controller.
 
-Play: open **Tennis** from the app menu, or run `godot --path .`
-Use the keyboard or a controller. The game shows the buttons of whichever you used last.
+![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-ready-d6ee3c?style=for-the-badge&logo=linux&logoColor=black)
+![Windows](https://img.shields.io/badge/Windows-untested-lightgrey?style=for-the-badge)
 
-## Where to change things
+<img src="media/gameplay.webp" width="100%" alt="A rally on clay at night, then a slow-motion replay">
 
-- `scripts/roster.gd`: players, their ratings and style, and the four opponent levels
-- `scripts/courts.gd`: courts, their colours, bounce and grip
-- `scripts/stadium.gd`: stands, boards, staff, sky and light
-- `scripts/quality.gd`: the graphics levels
-- `scripts/shots.gd`: speed, spin and height of every shot, and the timing windows
-- `scripts/training.gd`: the lessons
-- `scripts/player_model.gd`: how the players move; the stroke tables are at the top
-- `tools/build_players.py`: rebuilds the player models in `assets/players` (body, face, hair, kit).
-  Needs MakeHuman's data files, numpy and pillow. Not needed to play.
+</div>
 
-Player ratings are estimates made up for this game. Real players' names are used
-for private play only; publishing the game would need their permission.
+## Contents
 
-`tools/build_people.py` makes the spectators and court staff in the same way.
+- [About the game](#about-the-game)
+- [Screenshots](#screenshots)
+- [Run it on your computer](#run-it-on-your-computer)
+- [Controls](#controls)
+- [How to win points](#how-to-win-points)
+- [How the project is organised](#how-the-project-is-organised)
+- [Problems?](#problems)
+- [Credits](#credits)
 
-The bodies, faces, hair and clothes are built from MakeHuman and its community asset
-packs, released as CC0 (free for any use). The faces are generic, not likenesses.
-The skies are from Poly Haven (CC0): Kloofendal 48d Partly Cloudy and Belfast Sunset, pure sky versions.
-The font is Saira Semi Condensed, under the SIL Open Font License (`assets/font/OFL.txt`).
-Some ideas for the stadium and the block shot came from the game Baseline Tennis; no code or files were taken from it.
+## About the game
 
-Settings and last choices are kept in `~/.local/share/godot/app_userdata/Tennis/settings.cfg`.
+- **Real ball physics.** Air drag, spin and the surface decide where the ball goes. Topspin dips and kicks, slice stays low.
+- **Timing matters.** Hold a shot, aim, and let go as the ball reaches you.
+- **Every shot in tennis:** flat, topspin, slice, lob, drop shot, volleys and smashes, four serves, and a quick block when you're in trouble.
+- **Eight players with their own strengths:** Alcaraz's drop shot, Shelton's left-handed serve, Musetti's one-handed backhand and more.
+- **Four levels:** Easy, Medium, Hard and Pro.
+- **Eight courts:** hard, clay and grass by day, at sunset or at night, plus an indoor arena.
+- **Training centre:** seven short lessons that teach every shot, and free practice.
+- **Like on television:** player introductions, slow-motion replays, a live crowd and match statistics.
 
-## Tests
+## Screenshots
 
-    godot --headless --path . -s tests/run_tests.gd
-    # a robot that plays through the menus with real key presses
-    godot --headless --fixed-fps 120 --path . -s tests/robot.gd -- lessons 900 0.04
-    godot --headless --fixed-fps 120 --path . -s tests/robot.gd -- match 3000 0.07 1 0 1
-    # computer against computer: player, level, player, level, court, seconds
-    godot --headless --fixed-fps 120 --path . -s tests/simulate.gd -- 0 2 1 2 0 1200
-    # quick taps come back as safe blocks
-    godot --headless --fixed-fps 120 --path . -s tests/block.gd
-    # every menu screen and its buttons
-    godot --headless --path . -s tests/screens.gd
-    # menus and pause with controller events; add ROBOT_PAD=1 before robot.gd to play with one
-    godot --path . --disable-vsync -s tests/controller.gd
-    # frame rate on every court, and pictures of every screen (these open a window)
-    godot --path . --disable-vsync -s tests/speed.gd
-    godot --path . --disable-vsync -s tests/pictures.gd -- /some/folder
+| | |
+|---|---|
+| <img src="media/menu.jpg" alt="Main menu"> | <img src="media/choose-player.jpg" alt="Choosing players, level and court"> |
+| <img src="media/clay-night.jpg" alt="Night match on clay"> | <img src="media/grass-sunset.jpg" alt="Grass court at sunset"> |
+| <img src="media/replay.jpg" alt="Slow-motion replay of a serve"> | <img src="media/training.jpg" alt="Drop shot lesson in the training centre"> |
+
+## Run it on your computer
+
+You don't need to install a game engine. The first start downloads Godot (about 65 MB) into the game's folder and prepares the game, which takes a minute or so. After that it starts in seconds.
+
+You need about 300 MB of free space and a graphics chip that supports Vulkan, as most from the last ten years do.
+
+### Linux
+
+```bash
+# Ubuntu, Debian, Mint. Other systems: install the same three tools.
+sudo apt install git curl unzip
+
+git clone https://github.com/Moussab-99/drop-shot.git
+cd drop-shot
+./play.sh
+```
+
+### Windows 10 or 11
+
+1. On this page, choose **Code**, then **Download ZIP**.
+2. Unpack the whole folder.
+3. Double-click **`play.bat`**.
+
+If Windows says it doesn't know the program, choose **More info**, then **Run anyway**.
+
+### In the Godot editor
+
+Install [Godot 4.8](https://godotengine.org/download), choose **Import**, and open `project.godot`.
+
+## Controls
+
+| Action | Keyboard | PS5 | Xbox |
+|---|---|---|---|
+| Move, and aim while holding a shot | `W` `A` `S` `D` or arrows | Left stick | Left stick |
+| Flat | `J` | ✕ | A |
+| Topspin | `K` or `Space` | ○ | B |
+| Slice | `L` | □ | X |
+| Lob | `I` | △ | Y |
+| Drop shot | `U` | R1 | RB |
+| Sprint | `Shift` | L1 or R2 | LB or RT |
+| Change camera | `C` | R3 | RS |
+| Pause | `Esc` | Options | Menu |
+| Full screen | `F11` | | |
+| Graphics level | `F9` | | |
+
+When you serve, flat, slice and topspin give a flat, slice and kick serve, and drop shot gives an underarm serve.
+
+Keys go by their position, so AZERTY keyboards work too: the game shows the right letters. It also shows the buttons of whichever you used last, keyboard or controller.
+
+**To connect a PS5 controller,** plug it in with a USB cable. For Bluetooth, hold **Create** and the **PS button** until the light flashes, then pick it in your computer's Bluetooth settings.
+
+## How to win points
+
+1. **Hold a shot early,** and **let go when the ring above your player meets the circle.**
+2. **Aim while you hold.** Holding longer also gives more power.
+3. **In trouble? Tap** a shot quickly to block the ball back safely.
+4. **Pick the right shot:** topspin is the safe one, slice buys time, lob a player at the net, and play a drop shot when they stand far back.
+5. **Watch the energy bars.** Sprinting tires you, and your opponent too.
+
+New to the game? Choose **Training centre** and start with lesson 1.
+
+## How the project is organised
+
+```
+play.sh, play.bat     start the game
+project.godot         the Godot project
+scripts/
+  rules/              court sizes, ball physics, shots, scoring, players and courts
+  players/            movement, controls, the computer opponent, animation, racket
+  match/              matches, training, camera, replays
+  stadium/            court, stands, crowd, sky and light
+  interface/          menus and everything drawn over the court
+  system/             settings, key bindings, graphics levels, sound
+shaders/              court, net, clothes, crowd
+assets/               player models, skies, font
+tools/                Python scripts that made the models
+tests/                automatic tests
+docs/                 developer guide
+```
+
+To change something or run the tests, see the [developer guide](docs/DEVELOPER.md).
+
+## Problems?
+
+- **Slow or stuttering?** Plug in the charger if it's a laptop, and press `F9` to lower the graphics level.
+- **It doesn't start?** Update your graphics driver, then try again.
+- **The Windows launcher hasn't been tested yet.** If it doesn't work, use the Godot editor steps above.
+- **macOS:** there's no launcher for it, and it hasn't been tried.
+
+## Credits
+
+- [Godot Engine](https://godotengine.org), MIT license
+- Bodies, faces, hair and clothes made from [MakeHuman](https://static.makehumancommunity.org) and its community asset packs, CC0. The faces are generic, not likenesses.
+- Skies from [Poly Haven](https://polyhaven.com), CC0: Kloofendal 48d Partly Cloudy and Belfast Sunset (pure sky)
+- Font: Saira Semi Condensed, [SIL Open Font License](assets/font/OFL.txt)
+- Some ideas for the stadium, the block shot and this page came from [Baseline Tennis](https://github.com/Thabetahmed/baseline-tennis). No code or files were taken from it.
+
+Player ratings are estimates made up for this game. It is a fan project, not connected to or approved by the players named in it.

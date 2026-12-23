@@ -1,12 +1,12 @@
 extends Control
 ## Menus: title, match setup with player selection, training, controls, results.
 
-const Roster := preload("res://scripts/roster.gd")
-const Courts := preload("res://scripts/courts.gd")
-const Training := preload("res://scripts/training.gd")
-const Model := preload("res://scripts/player_model.gd")
-const UI := preload("res://scripts/ui.gd")
-const Settings := preload("res://scripts/settings.gd")
+const Roster := preload("res://scripts/rules/roster.gd")
+const Courts := preload("res://scripts/rules/courts.gd")
+const Training := preload("res://scripts/match/training.gd")
+const Model := preload("res://scripts/players/player_model.gd")
+const UI := preload("res://scripts/interface/ui.gd")
+const Settings := preload("res://scripts/system/settings.gd")
 
 signal play(config: Dictionary)
 signal train(config: Dictionary)
@@ -109,7 +109,7 @@ func show_title() -> void:
 	page.add_theme_constant_override("margin_left", 72)
 	var box := UI.column(page, 12)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(UI.label("TENNIS", 92, Color.WHITE, true))
+	box.add_child(UI.label("DROP SHOT", 92, Color.WHITE, true))
 	var new_here: bool = not Settings.values.played
 	var me: String = Roster.PLAYERS[config.you].short.capitalize()
 	var them: String = Roster.PLAYERS[config.rival].short.capitalize()

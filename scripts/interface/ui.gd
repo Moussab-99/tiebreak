@@ -1,8 +1,8 @@
 extends RefCounted
 ## Buttons, labels and panels shared by the menus and the pause screen.
 
-const Settings := preload("res://scripts/settings.gd")
-const Controls := preload("res://scripts/controls.gd")
+const Settings := preload("res://scripts/system/settings.gd")
+const Controls := preload("res://scripts/system/controls.gd")
 
 const ACCENT := Color(0.84, 0.93, 0.24)
 const SOFT := Color(0.80, 0.86, 0.94)

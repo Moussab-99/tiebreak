@@ -1,8 +1,8 @@
 extends RefCounted
 ## Shot types, timing, and the maths that turns an aim point into a launch.
 
-const Court := preload("res://scripts/court.gd")
-const Physics := preload("res://scripts/ball_physics.gd")
+const Court := preload("res://scripts/rules/court.gd")
+const Physics := preload("res://scripts/rules/ball_physics.gd")
 
 ## speed: m/s at full power. spin: rad/s, positive is topspin, negative backspin.
 ## curve: sidespin that bends the flight. kick: spin that jumps sideways on the bounce.

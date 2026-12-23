@@ -2,7 +2,7 @@ extends SceneTree
 ## Computer against computer, to check balance.
 ## godot --headless --fixed-fps 120 --path . -s tests/simulate.gd -- <near player> <near level> <far player> <far level> <court> <seconds>
 
-const Match := preload("res://scripts/match.gd")
+const Match := preload("res://scripts/match/match.gd")
 var game: Match
 var clock := 0.0
 var limit := 600.0
@@ -12,7 +12,7 @@ var games := [0, 0]
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	limit = float(a[5])
-	preload("res://scripts/controls.gd").bind()
+	preload("res://scripts/system/controls.gd").bind()
 	game = Match.new({"you": int(a[0]), "near_level": int(a[1]), "rival": int(a[2]), "level": int(a[3]),
 			"court": int(a[4]), "watch": true, "games": 60, "sets": 1, "help": true})
 	root.add_child(game)

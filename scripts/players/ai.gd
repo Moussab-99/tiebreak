@@ -1,4 +1,4 @@
-extends "res://scripts/athlete.gd"
+extends "res://scripts/players/athlete.gd"
 ## The computer player. Its level sets speed, timing, pace and judgement; its
 ## profile sets the style: how often it attacks, slices, drops or comes in.
 

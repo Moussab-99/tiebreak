@@ -1,12 +1,12 @@
 extends SceneTree
 ## Run with: godot --headless --path . -s tests/run_tests.gd
 
-const Court := preload("res://scripts/court.gd")
-const Physics := preload("res://scripts/ball_physics.gd")
-const Shots := preload("res://scripts/shots.gd")
-const Score := preload("res://scripts/score.gd")
-const Courts := preload("res://scripts/courts.gd")
-const Roster := preload("res://scripts/roster.gd")
+const Court := preload("res://scripts/rules/court.gd")
+const Physics := preload("res://scripts/rules/ball_physics.gd")
+const Shots := preload("res://scripts/rules/shots.gd")
+const Score := preload("res://scripts/rules/score.gd")
+const Courts := preload("res://scripts/rules/courts.gd")
+const Roster := preload("res://scripts/rules/roster.gd")
 
 var passed := 0
 var failed := 0

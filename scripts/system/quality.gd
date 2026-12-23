@@ -1,7 +1,7 @@
 extends Node
 ## Graphics level. On Auto it starts high and steps down if the game can't keep up.
 
-const Settings := preload("res://scripts/settings.gd")
+const Settings := preload("res://scripts/system/settings.gd")
 
 const NAMES := ["Auto", "Low", "Medium", "High"]
 ## picture size, edge smoothing, share of seats filled, shadow size, glow and blur

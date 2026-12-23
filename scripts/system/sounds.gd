@@ -1,7 +1,7 @@
 extends Node
 ## Small synthesised sounds, so the project needs no audio files.
 
-const Settings := preload("res://scripts/settings.gd")
+const Settings := preload("res://scripts/system/settings.gd")
 
 const RATE := 44100
 

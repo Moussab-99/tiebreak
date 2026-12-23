@@ -1,9 +1,9 @@
-extends "res://scripts/arena.gd"
+extends "res://scripts/match/arena.gd"
 ## A full match: serves, faults, lets, points, games, sets.
 
-const Score := preload("res://scripts/score.gd")
-const Replay := preload("res://scripts/replay.gd")
-const Model := preload("res://scripts/player_model.gd")
+const Score := preload("res://scripts/rules/score.gd")
+const Replay := preload("res://scripts/match/replay.gd")
+const Model := preload("res://scripts/players/player_model.gd")
 
 const INTRO := 2.6           # seconds for each player
 
@@ -121,6 +121,8 @@ func aim_camera(blend: float) -> void:
 		lens(6.5)
 	elif _replay.playing:
 		var ball_at := _replay.focus
+		if _replay_kind == 1:  # beside the court: never lose the player
+			ball_at = _last.position + (ball_at - _last.position).limit_length(8.0)
 		camera.fov = 40.0 if _replay_kind == 0 else 34.0
 		lens(camera.position.distance_to(_last.position) + 5.0)
 		camera.position = _replay_view

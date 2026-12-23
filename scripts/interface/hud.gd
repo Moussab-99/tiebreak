@@ -1,10 +1,10 @@
 extends Control
 ## Everything drawn over the court: scoreboard, shot keys, timing ring, messages.
 
-const Shots := preload("res://scripts/shots.gd")
-const Athlete := preload("res://scripts/athlete.gd")
-const UI := preload("res://scripts/ui.gd")
-const Controls := preload("res://scripts/controls.gd")
+const Shots := preload("res://scripts/rules/shots.gd")
+const Athlete := preload("res://scripts/players/athlete.gd")
+const UI := preload("res://scripts/interface/ui.gd")
+const Controls := preload("res://scripts/system/controls.gd")
 
 const RING := 26.0          # size of the fixed circle to match
 const SPREAD := 130.0       # how fast the moving ring closes, pixels per second

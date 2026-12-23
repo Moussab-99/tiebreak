@@ -2,7 +2,7 @@ extends SceneTree
 ## Walks through every screen and presses the new buttons.
 ## godot --headless --path . -s tests/screens.gd
 
-const Settings := preload("res://scripts/settings.gd")
+const Settings := preload("res://scripts/system/settings.gd")
 
 var main: Node
 var step := 0
