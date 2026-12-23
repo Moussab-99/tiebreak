@@ -171,6 +171,8 @@ func _set_up_serve() -> void:
 	server.begin_serve(_half)
 	_show_board()
 	var yours := server == near
+	if score.tiebreak and score.points == [0, 0] and serve_number == 1:
+		hud.tiebreak()
 	hud.rally = 0
 	hud.keys = Controls.serve_keys() if yours else Controls.rally_keys()
 	if near is Ai or not Settings.values.keys:

@@ -1,5 +1,5 @@
 @echo off
-rem Starts Drop Shot. Downloads Godot 4.8 into tools\godot the first time.
+rem Starts Tiebreak. Downloads Godot 4.8 into tools\godot the first time.
 setlocal
 cd /d "%~dp0"
 set "FILE=Godot_v4.8-stable_win64.exe"

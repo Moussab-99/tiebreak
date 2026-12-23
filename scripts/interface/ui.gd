@@ -5,6 +5,8 @@ const Settings := preload("res://scripts/system/settings.gd")
 const Controls := preload("res://scripts/system/controls.gd")
 
 const ACCENT := Color(0.84, 0.93, 0.24)
+const RIVAL := Color(1.0, 0.40, 0.30)      # the opponent's colour
+const SLANT := 0.20                         # how far everything leans
 const SOFT := Color(0.80, 0.86, 0.94)
 const DARK := Color(0.05, 0.08, 0.14)
 
@@ -25,16 +27,23 @@ static func flat(color: Color, border := Color.TRANSPARENT, radius := 8) -> Styl
 	return box
 
 
+## The leaning shape of buttons.
+static func slab(color: Color, border := Color.TRANSPARENT) -> StyleBoxFlat:
+	var box := flat(color, border, 3)
+	box.skew = Vector2(SLANT, 0)
+	return box
+
+
 static func theme() -> Theme:
 	if _theme:
 		return _theme
 	var t := Theme.new()
 	t.default_font_size = 17
-	t.set_stylebox("normal", "Button", flat(Color(0.16, 0.24, 0.37, 0.92)))
-	t.set_stylebox("hover", "Button", flat(Color(0.24, 0.36, 0.54, 0.96)))
-	t.set_stylebox("pressed", "Button", flat(ACCENT))
-	t.set_stylebox("hover_pressed", "Button", flat(ACCENT.lightened(0.15)))
-	t.set_stylebox("focus", "Button", flat(Color.TRANSPARENT, Color(1, 1, 1, 0.85)))
+	t.set_stylebox("normal", "Button", slab(Color(0.16, 0.24, 0.37, 0.92)))
+	t.set_stylebox("hover", "Button", slab(Color(0.24, 0.36, 0.54, 0.96)))
+	t.set_stylebox("pressed", "Button", slab(ACCENT))
+	t.set_stylebox("hover_pressed", "Button", slab(ACCENT.lightened(0.15)))
+	t.set_stylebox("focus", "Button", slab(Color.TRANSPARENT, Color(1, 1, 1, 0.85)))
 	t.set_color("font_color", "Button", Color(0.92, 0.95, 0.98))
 	for state in ["font_pressed_color", "font_hover_pressed_color"]:
 		t.set_color(state, "Button", DARK)
@@ -56,6 +65,23 @@ static func label(text: String, size_px := 17, color := Color.WHITE, heavy := fa
 	return l
 
 
+## A page's title, with the two colours of the game beside it.
+static func heading(text: String, size_px := 38) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 8)
+	for color in [ACCENT, RIVAL]:
+		var bar := Panel.new()
+		bar.custom_minimum_size = Vector2(9 if color == ACCENT else 4, size_px * 0.72)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var shape := slab(color)
+		shape.set_corner_radius_all(0)
+		bar.add_theme_stylebox_override("panel", shape)
+		line.add_child(bar)
+	var words := label(text, size_px, Color.WHITE, true)
+	line.add_child(words)
+	return line
+
+
 static func button(text: String, action: Callable, size_px := 17) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -67,9 +93,9 @@ static func button(text: String, action: Callable, size_px := 17) -> Button:
 ## The one button a screen wants you to press.
 static func main_button(text: String, action: Callable, size_px := 24) -> Button:
 	var b := button(text, action, size_px)
-	b.add_theme_stylebox_override("normal", flat(ACCENT))
-	b.add_theme_stylebox_override("hover", flat(ACCENT.lightened(0.3)))
-	b.add_theme_stylebox_override("pressed", flat(ACCENT.darkened(0.15)))
+	b.add_theme_stylebox_override("normal", slab(ACCENT))
+	b.add_theme_stylebox_override("hover", slab(ACCENT.lightened(0.3)))
+	b.add_theme_stylebox_override("pressed", slab(ACCENT.darkened(0.15)))
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		b.add_theme_color_override(state, DARK)
 	return b
@@ -90,7 +116,7 @@ static func row(parent: Node, gap := 10) -> HBoxContainer:
 
 
 ## A group of buttons where one stays selected.
-static func choices(parent: Node, names: Array, chosen: int, columns: int, picked: Callable) -> GridContainer:
+static func choices(parent: Node, names: Array, chosen: int, columns: int, picked: Callable, color := ACCENT) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = columns
 	parent.add_child(grid)
@@ -102,6 +128,9 @@ static func choices(parent: Node, names: Array, chosen: int, columns: int, picke
 		b.button_group = group
 		b.button_pressed = i == chosen
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if color != ACCENT:
+			b.add_theme_stylebox_override("pressed", slab(color))
+			b.add_theme_stylebox_override("hover_pressed", slab(color.lightened(0.15)))
 		b.pressed.connect(func() -> void: picked.call(i))
 		grid.add_child(b)
 	return grid

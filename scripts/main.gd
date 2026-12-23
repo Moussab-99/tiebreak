@@ -8,13 +8,15 @@ const Controls := preload("res://scripts/system/controls.gd")
 const Settings := preload("res://scripts/system/settings.gd")
 const Sounds := preload("res://scripts/system/sounds.gd")
 const UI := preload("res://scripts/interface/ui.gd")
+const Backdrop := preload("res://scripts/interface/backdrop.gd")
 const Quality := preload("res://scripts/system/quality.gd")
 
 var menu: Menu
 var game: Node3D             # the running match or training session
 var demo: Node3D             # two computer players, behind the menus
 var _layer: CanvasLayer
-var _curtain: ColorRect
+var _curtain: Backdrop
+var _lift: Tween
 var _clicks: Sounds
 var _calm := true
 var _notice: Label
@@ -43,11 +45,8 @@ func _ready() -> void:
 		_calm = calm
 		_run_demo())
 	_layer.add_child(menu)
-	_curtain = ColorRect.new()
-	_curtain.color = Color(0.02, 0.04, 0.08)
-	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain = Backdrop.new("curtain")
 	_layer.add_child(_curtain)
-	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_start_demo()
 	_lift_curtain()
 	add_child(Quality.new())
@@ -85,8 +84,11 @@ func _give_sound(node: Node) -> void:
 ## Screens never snap from one to the next.
 func _lift_curtain() -> void:
 	_layer.move_child(_curtain, -1)
-	_curtain.modulate.a = 1.0
-	_curtain.create_tween().tween_property(_curtain, "modulate:a", 0.0, 0.45)
+	if _lift:
+		_lift.kill()
+	_curtain.open = 0.0
+	_lift = _curtain.create_tween()
+	_lift.tween_property(_curtain, "open", 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
 func _start_demo() -> void:
@@ -184,8 +186,8 @@ func _pause_page(title: String, fill: Callable) -> void:
 	_pause.add_child(middle)
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := UI.column(middle, 12)
-	var heading := UI.label(title, 44, Color.WHITE, true)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var heading := UI.heading(title, 44)
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(heading)
 	fill.call(box)
 	var first := box.get_child(1) as Button

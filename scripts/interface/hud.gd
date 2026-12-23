@@ -4,6 +4,7 @@ extends Control
 const Shots := preload("res://scripts/rules/shots.gd")
 const Athlete := preload("res://scripts/players/athlete.gd")
 const UI := preload("res://scripts/interface/ui.gd")
+const Logo := preload("res://scripts/interface/logo.gd")
 const Controls := preload("res://scripts/system/controls.gd")
 
 const RING := 26.0          # size of the fixed circle to match
@@ -52,6 +53,21 @@ func say(text: String, color := Color.WHITE, detail := "") -> void:
 	_message_age = 0.0
 
 
+## All square: the moment the game is named after.
+func tiebreak() -> void:
+	var logo := Logo.new(96)
+	add_child(logo)
+	logo.position = Vector2((size.x - logo.word_width) / 2.0, size.y * 0.22)
+	var rule := UI.label("First to 7 points, and two ahead", 24)
+	rule.add_theme_stylebox_override("normal", UI.slab(PANEL))
+	logo.add_child(rule)
+	rule.position = Vector2(logo.word_width / 2.0 - _width(rule.text, 24) / 2.0 - 14, 104)
+	var shown := logo.create_tween()
+	shown.tween_interval(2.8)
+	shown.tween_property(logo, "modulate:a", 0.0, 0.4)
+	shown.tween_callback(logo.queue_free)
+
+
 func rate(rating: Dictionary) -> void:
 	_rating = rating.label
 	_rating_color = GREEN if rating.quality >= 1.0 else (YELLOW if rating.quality >= 0.6 else RED)
@@ -87,10 +103,12 @@ func _text(at: Vector2, text: String, size_px: int, color: Color, centred := fal
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
 
 
-func _panel(area: Rect2, color: Color, radius := 8) -> void:
-	var id := [color, radius]
+func _panel(area: Rect2, color: Color, radius := 8, leaning := false) -> void:
+	var id := [color, radius, leaning]
 	if not _boxes.has(id):
 		_boxes[id] = UI.flat(color, Color.TRANSPARENT, radius)
+		if leaning:
+			_boxes[id].skew = Vector2(UI.SLANT, 0)
 	draw_style_box(_boxes[id], area)
 
 
@@ -121,17 +139,17 @@ func _draw() -> void:
 	_scoreboard()
 	_lesson()
 	_keys()
-	_energy(28, "Stamina", player.stamina)
+	_energy(28, "Stamina", player.stamina, ACCENT)
 	if rival:
-		_energy(size.x - 228, rival.profile.short.capitalize(), rival.stamina)
+		_energy(size.x - 228, rival.profile.short.capitalize(), rival.stamina, UI.RIVAL)
 	if _speed_age < 3.0 and speed_text:
 		var w := _width(speed_text, 22) + 28
-		_panel(Rect2(size.x - w - 24, 22, w, 38), PANEL)
+		_panel(Rect2(size.x - w - 24, 22, w, 38), PANEL, 2, true)
 		_text(Vector2(size.x - w - 10, 49), speed_text, 22, Color.WHITE, false, false)
 	if rally >= 4:
 		var wide := _width("Rally %d" % rally, 18) + 24
-		_panel(Rect2(size.x - 24 - wide, 66, wide, 30), PANEL, 5)
-		_text(Vector2(size.x - 12 - wide, 87), "Rally %d" % rally, 18, ACCENT, false, false)
+		_panel(Rect2(size.x - 30 - wide, 66, wide, 30), PANEL, 2, true)
+		_text(Vector2(size.x - 18 - wide, 87), "Rally %d" % rally, 18, ACCENT, false, false)
 	if _message_age < 1.9:
 		var fade := clampf((1.9 - _message_age) * 3.0, 0.0, 1.0)
 		var pop := 1.0 + 0.35 * exp(-_message_age * 14.0)
@@ -141,17 +159,17 @@ func _draw() -> void:
 	_timing_ring()
 
 
-func _energy(left: float, title: String, amount: float) -> void:
+func _energy(left: float, title: String, amount: float, color: Color) -> void:
 	var bar := Rect2(left, size.y - 40, 200, 10)
 	draw_rect(bar.grow(3), Color(0, 0, 0, 0.45))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * amount, bar.size.y)), GREEN if amount > 0.3 else RED)
-	_text(bar.position + Vector2(0, -9), title, 15, Color.WHITE)
+	draw_rect(Rect2(bar.position + Vector2(-3, -22), Vector2(4, 15)), color)
+	_text(bar.position + Vector2(7, -9), title, 15, Color.WHITE)
 
 
 func _scoreboard() -> void:
 	if board.is_empty():
 		return
-	var left := 24.0
 	var top := 20.0
 	var name_width := 0.0
 	for row in board:
@@ -160,23 +178,25 @@ func _scoreboard() -> void:
 	for i in board.size():
 		var row: Dictionary = board[i]
 		var y := top + i * 34.0
-		_panel(Rect2(left, y, name_width, 32), PANEL, 5)
+		var left := 38.0 - i * 34.0 * UI.SLANT  # the rows lean together
+		_panel(Rect2(left - 8, y, 6, 32), ACCENT if i == 0 else UI.RIVAL, 0, true)
+		_panel(Rect2(left, y, name_width, 32), PANEL, 0, true)
 		if row.serving:
 			draw_circle(Vector2(left + 14, y + 16), 5.0, ACCENT)
 		_text(Vector2(left + 28, y + 23), row.name, 19, Color.WHITE, false, false)
 		var x := left + name_width
 		for done in row.sets:
-			draw_rect(Rect2(x, y, 30, 32), Color(0.16, 0.20, 0.30, 0.9))
+			_panel(Rect2(x, y, 30, 32), Color(0.16, 0.20, 0.30, 0.9), 0, true)
 			_text(Vector2(x + 15, y + 23), str(done), 19, Color(0.8, 0.84, 0.9), true, false)
 			x += 30
-		_panel(Rect2(x, y, 32, 32), Color(0.15, 0.36, 0.66, 0.95), 5)
+		_panel(Rect2(x, y, 32, 32), Color(0.15, 0.36, 0.66, 0.95), 0, true)
 		_text(Vector2(x + 16, y + 23), str(row.games), 19, Color.WHITE, true, false)
 		x += 32
-		_panel(Rect2(x, y, 44, 32), Color(0.93, 0.95, 0.97, 0.95), 5)
+		_panel(Rect2(x, y, 44, 32), Color(0.93, 0.95, 0.97, 0.95), 0, true)
 		_text(Vector2(x + 22, y + 23), row.points, 19, Color(0.06, 0.09, 0.16), true, false)
 	if note:
-		_panel(Rect2(left, top + 72, _width(note, 17) + 24, 28), PANEL, 5)
-		_text(Vector2(left + 12, top + 92), note, 17, ACCENT, false, false)
+		_panel(Rect2(20, top + 72, _width(note, 17) + 24, 28), PANEL, 0, true)
+		_text(Vector2(32, top + 92), note, 17, ACCENT, false, false)
 
 
 func _lesson() -> void:

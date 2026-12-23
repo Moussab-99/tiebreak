@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🎾 Drop Shot
+<img src="media/banner.png" width="100%" alt="Tiebreak. Dead level. Someone has to break.">
+
+# Tiebreak
 
 **A 3D tennis game with real ball physics, eight star players and a training centre.**
 
@@ -41,7 +43,7 @@ For Linux and Windows. Play with a keyboard or a PS5 or Xbox controller.
 | | |
 |---|---|
 | <img src="media/menu.jpg" alt="Main menu"> | <img src="media/choose-player.jpg" alt="Choosing players, level and court"> |
-| <img src="media/clay-night.jpg" alt="Night match on clay"> | <img src="media/grass-sunset.jpg" alt="Grass court at sunset"> |
+| <img src="media/clay-night.jpg" alt="A tiebreak begins, on clay at night"> | <img src="media/grass-sunset.jpg" alt="Grass court at sunset"> |
 | <img src="media/replay.jpg" alt="Slow-motion replay of a serve"> | <img src="media/training.jpg" alt="Drop shot lesson in the training centre"> |
 
 ## Run it on your computer
@@ -56,8 +58,8 @@ You need about 300 MB of free space and a graphics chip that supports Vulkan, as
 # Ubuntu, Debian, Mint. Other systems: install the same three tools.
 sudo apt install git curl unzip
 
-git clone https://github.com/Moussab-99/drop-shot.git
-cd drop-shot
+git clone https://github.com/Moussab-99/tiebreak.git
+cd tiebreak
 ./play.sh
 ```
 
@@ -142,3 +144,4 @@ To change something or run the tests, see the [developer guide](docs/DEVELOPER.m
 - Some ideas for the stadium, the block shot and this page came from [Baseline Tennis](https://github.com/Thabetahmed/baseline-tennis). No code or files were taken from it.
 
 Player ratings are estimates made up for this game. It is a fan project, not connected to or approved by the players named in it.
+It also has no connection with *TIEBREAK: Official game of the ATP and WTA* by Big Ant Studios and Nacon.

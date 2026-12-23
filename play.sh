@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts Drop Shot. Downloads Godot 4.8 into tools/godot the first time, if this PC has none.
+# Starts Tiebreak. Downloads Godot 4.8 into tools/godot the first time, if this PC has none.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 

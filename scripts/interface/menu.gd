@@ -7,6 +7,8 @@ const Training := preload("res://scripts/match/training.gd")
 const Model := preload("res://scripts/players/player_model.gd")
 const UI := preload("res://scripts/interface/ui.gd")
 const Settings := preload("res://scripts/system/settings.gd")
+const Backdrop := preload("res://scripts/interface/backdrop.gd")
+const Logo := preload("res://scripts/interface/logo.gd")
 
 signal play(config: Dictionary)
 signal train(config: Dictionary)
@@ -25,7 +27,8 @@ var _stage: Node3D
 var _models: Array[Model] = [null, null]
 var _sheets: Array[VBoxContainer] = [null, null]
 var _clock := 0.0
-var _shade: TextureRect
+var _shade: Backdrop
+var _logo_seen := false
 var _demo_swing := [9.0, 9.0]    # seconds since each preview player began a sample stroke
 var _moods := [Model.RELAXED, Model.RELAXED]
 var _only := -1                  # result page: which player is shown
@@ -36,26 +39,15 @@ func _ready() -> void:
 	theme = UI.theme()
 	for key in REMEMBER:
 		config[key] = Settings.values[key]
-	_shade = TextureRect.new()
-	_shade.stretch_mode = TextureRect.STRETCH_SCALE
-	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade = Backdrop.new()
 	add_child(_shade)
-	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	show_title()
 
 
-## Darkens the court behind the menu: only the left side, or all of it.
-func _cover(calm: bool) -> void:
-	var gradient := Gradient.new()
-	var dark := Color(0.03, 0.07, 0.14)
-	gradient.colors = PackedColorArray([Color(dark, 0.94), Color(dark, 0.0)] if calm
-			else [Color(dark, 0.95), Color(0.06, 0.18, 0.32, 0.93)])
-	var paint := GradientTexture2D.new()
-	paint.gradient = gradient
-	paint.fill_from = Vector2(0.12, 0) if calm else Vector2.ZERO
-	paint.fill_to = Vector2(0.72, 0.0) if calm else Vector2(0.4, 1.0)
-	_shade.texture = paint
-	page_shown.emit(calm)
+## Changes what is behind the page. Only the title shows the court.
+func _cover(kind: String) -> void:
+	_shade.kind = kind
+	page_shown.emit(kind == "title")
 
 
 func _remember() -> void:
@@ -73,8 +65,8 @@ func _start() -> void:
 	play.emit(c)
 
 
-func _new_page(calm := false) -> MarginContainer:
-	_cover(calm)
+func _new_page(kind := "page") -> MarginContainer:
+	_cover(kind)
 	_only = -1
 	_moods = [Model.RELAXED, Model.RELAXED]
 	if _page:
@@ -105,11 +97,13 @@ func _centre(page: Container) -> VBoxContainer:
 # ---------------------------------------------------------------- pages
 
 func show_title() -> void:
-	var page := _new_page(true)
+	var page := _new_page("title")
 	page.add_theme_constant_override("margin_left", 72)
 	var box := UI.column(page, 12)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(UI.label("DROP SHOT", 92, Color.WHITE, true))
+	box.add_child(Logo.new(118, not _logo_seen))
+	_logo_seen = true
+	box.add_child(UI.label("Dead level. Someone has to break.", 24))
 	var new_here: bool = not Settings.values.played
 	var me: String = Roster.PLAYERS[config.you].short.capitalize()
 	var them: String = Roster.PLAYERS[config.rival].short.capitalize()
@@ -137,7 +131,7 @@ func show_title() -> void:
 
 func _simple(title: String, panel: Callable) -> void:
 	var box := _centre(_new_page())
-	box.add_child(UI.label(title, 36, Color.WHITE, true))
+	box.add_child(UI.heading(title))
 	panel.call(box)
 	var b := UI.button("Back", show_title, 20)
 	box.add_child(b)
@@ -154,7 +148,7 @@ func show_settings() -> void:
 
 func show_training() -> void:
 	var box := _centre(_new_page())
-	box.add_child(UI.label("Training centre", 36, Color.WHITE, true))
+	box.add_child(UI.heading("Training centre"))
 	box.add_child(UI.label("Start at lesson 1 if you are new. Each lesson moves on to the next by itself.", 17, UI.SOFT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 32)
@@ -180,7 +174,7 @@ func show_training() -> void:
 
 
 func show_setup() -> void:
-	var page := _new_page()
+	var page := _new_page("versus")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	page.add_child(row)
@@ -234,11 +228,11 @@ func _heading(parent: Node, title: String, remark: String) -> Label:
 func _side(parent: Node, which: int) -> void:
 	var box := UI.column(parent, 5)
 	box.custom_minimum_size.x = 268
-	box.add_child(UI.label("You play as" if which == 0 else "Your opponent", 20, ACCENT))
+	box.add_child(UI.label("You play as" if which == 0 else "Your opponent", 22, ACCENT if which == 0 else UI.RIVAL, true))
 	UI.choices(box, Roster.PLAYERS.map(func(p: Dictionary) -> String: return p.name),
 			config.you if which == 0 else config.rival, 1, func(i: int) -> void:
 				_pick(which, i)
-				_demo_swing[which] = 0.0)
+				_demo_swing[which] = 0.0, ACCENT if which == 0 else UI.RIVAL)
 	_sheets[which] = UI.column(box, 1)
 
 
@@ -325,11 +319,21 @@ func _preview(parent: Node) -> void:
 		round_.bottom_radius = 0.60
 		round_.height = 0.05
 		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(0.14, 0.27, 0.45)
+		paint.albedo_color = Color(0.45, 0.52, 0.10) if x < 0.0 else Color(0.62, 0.17, 0.11)
 		round_.material = paint
 		disc.mesh = round_
 		disc.position = Vector3(x if _only < 0 else 0.0, -0.025, 0)
 		_stage.add_child(disc)
+	if _only < 0:
+		var versus := Label3D.new()
+		versus.text = "VS"
+		versus.font = UI.bold()
+		versus.font_size = 128
+		versus.pixel_size = 0.0026
+		versus.outline_size = 0
+		versus.modulate = Color(1, 1, 1, 0.9)
+		versus.position = Vector3(0, 1.12, -0.4)
+		_stage.add_child(versus)
 	var camera := Camera3D.new()
 	camera.fov = 26.0
 	camera.position = Vector3(0, 1.25, 5.0)
@@ -372,7 +376,7 @@ func show_result(result: Dictionary) -> void:
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sides.add_child(middle)
 	var box := UI.column(middle, 14)
-	box.add_child(UI.label("You won!" if won else "You lost", 56, ACCENT if won else Color(1.0, 0.55, 0.45), true))
+	box.add_child(UI.label("You won!" if won else "You lost", 56, ACCENT if won else UI.RIVAL, true))
 	var line := ""
 	for s in result.sets:
 		line += "%d-%d  " % [s[0], s[1]]
@@ -385,7 +389,7 @@ func show_result(result: Dictionary) -> void:
 	var rows := [["Points won", "points"], ["Aces", "aces"], ["Double faults", "double_faults"], ["Winners", "winners"],
 			["Errors", "errors"], ["Fastest serve", "fastest"]]
 	for head in ["", "You", "Opponent"]:
-		grid.add_child(UI.label(head, 17, ACCENT))
+		grid.add_child(UI.label(head, 17, UI.RIVAL if head == "Opponent" else ACCENT))
 	for r in rows:
 		grid.add_child(UI.label(r[0], 18))
 		for i in 2:

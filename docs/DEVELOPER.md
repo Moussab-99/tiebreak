@@ -1,6 +1,6 @@
 # Developer guide
 
-Drop Shot is written in GDScript on Godot 4.8. Almost everything is built in code; `main.tscn` only starts `scripts/main.gd`.
+Tiebreak is written in GDScript on Godot 4.8. Almost everything is built in code; `main.tscn` only starts `scripts/main.gd`.
 Run all commands from the project's folder. If `godot` isn't installed, use `./play.sh` in its place.
 
 ## Where to change things
@@ -15,6 +15,7 @@ Run all commands from the project's folder. If `godot` isn't installed, use `./p
 | change how the computer plays | `scripts/players/ai.gd` |
 | change stands, boards, staff, sky or light | `scripts/stadium/stadium.gd` |
 | change keys and buttons | `scripts/system/controls.gd` |
+| change the look of the menus | colours and `SLANT` in `scripts/interface/ui.gd`, then `logo.gd` and `backdrop.gd` |
 | change the graphics levels | `scripts/system/quality.gd` |
 
 Distances are in metres. The net is at z = 0, you play from +z and the opponent from -z.
@@ -39,6 +40,8 @@ These open a window:
     godot --path . --disable-vsync -s tests/controller.gd
     # frame rate on every court
     godot --path . --disable-vsync -s tests/speed.gd
+    # the banner of the front page
+    godot --path . --disable-vsync --resolution 1600x500 -s tests/banner.gd -- media/banner.png
     # pictures of every screen
     godot --path . --disable-vsync -s tests/pictures.gd -- /some/folder
 
@@ -52,5 +55,5 @@ Both scripts need Python with numpy and pillow, and MakeHuman's data files.
 
 ## Settings
 
-Saved in `~/.local/share/godot/app_userdata/Drop Shot/settings.cfg` on Linux and
-`%APPDATA%\Godot\app_userdata\Drop Shot\settings.cfg` on Windows. Delete the file to start fresh.
+Saved in `~/.local/share/godot/app_userdata/Tiebreak/settings.cfg` on Linux and
+`%APPDATA%\Godot\app_userdata\Tiebreak\settings.cfg` on Windows. Delete the file to start fresh.

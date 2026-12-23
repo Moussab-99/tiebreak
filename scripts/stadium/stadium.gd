@@ -7,7 +7,7 @@ const People := preload("res://scripts/stadium/people.gd")
 const HEAVY := preload("res://assets/font/SairaSemiCondensed-ExtraBold.ttf")
 
 ## Invented messages for the boards around the court.
-const BOARDS := ["DROP SHOT OPEN", "GAME  SET  MATCH", "PLAY YOUR SHOT", "CENTRE COURT", "DROP SHOT OPEN", "HOLD YOUR SERVE"]
+const BOARDS := ["TIEBREAK OPEN", "GAME  SET  MATCH", "PLAY YOUR SHOT", "CENTRE COURT", "TIEBREAK OPEN", "HOLD YOUR SERVE"]
 
 var spec: Dictionary
 var _crowd_look: ShaderMaterial
@@ -310,7 +310,7 @@ func _words(text: String, height: float, color: Color) -> Label3D:
 ## The tournament's name painted on the ground behind both baselines.
 func _lettering() -> void:
 	for end in [-1.0, 1.0]:
-		var text := _words("DROP SHOT OPEN", 1.35, Color(1, 1, 1, 0.42 if spec.kind != 2 else 0.25))
+		var text := _words("TIEBREAK OPEN", 1.35, Color(1, 1, 1, 0.42 if spec.kind != 2 else 0.25))
 		text.position = Vector3(0, 0.008, 16.4 * end)
 		text.rotation.x = -PI / 2  # both read from your side
 		text.shaded = true
@@ -346,7 +346,7 @@ func _scoreboard() -> void:
 		for x in [-3.0, 3.0]:
 			_box(Vector3(0.25, 2.6, 0.25), Vector3(x, 6.9, 31.8 * end), Color(0.2, 0.22, 0.25))
 		for line in 3:
-			var text := _words(["DROP SHOT OPEN", "", ""][line], [0.50, 0.62, 0.62][line], [Color(0.86, 0.95, 0.30), Color.WHITE, Color.WHITE][line])
+			var text := _words(["TIEBREAK OPEN", "", ""][line], [0.50, 0.62, 0.62][line], [Color(0.86, 0.95, 0.30), Color.WHITE, Color.WHITE][line])
 			text.position = Vector3(0, 9.88 - line * 0.86, 31.42 * end)
 			text.rotation.y = 0.0 if end < 0.0 else PI
 			_into.add_child(text)
