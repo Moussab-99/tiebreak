@@ -479,7 +479,8 @@ def textures():
     save(Image.open(f"{SRC}/clothes/namuhekam_male_polo_shirt/Polo_Base_Color.png").convert("RGB"), "shirt_shade", 1024, 88)
 
 
-os.makedirs(f"{OUT}/assets/players", exist_ok=True)
-textures()
-for who, spec in PLAYERS.items():
-    build(who, spec)
+if __name__ == "__main__":
+    os.makedirs(f"{OUT}/assets/players", exist_ok=True)
+    textures()
+    for who, spec in PLAYERS.items():
+        build(who, spec)

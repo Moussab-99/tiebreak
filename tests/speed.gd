@@ -20,7 +20,7 @@ func _process(delta: float) -> bool:
 	if court >= 0:
 		print("court %d: %.0f fps, slowest frame %.0f ms" % [court, frames / (clock - 1.5), worst * 1000])
 	court += 1
-	if court == 5:
+	if court == 8:
 		return true
 	main.start_match({"you": 4, "rival": 0, "level": 2, "court": court, "watch": true, "games": 3, "sets": 1, "help": true})
 	clock = 0.0

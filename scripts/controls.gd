@@ -5,7 +5,7 @@ extends RefCounted
 const KEYS := {
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "sprint": [KEY_SHIFT],
-	"flat": [KEY_J], "topspin": [KEY_K], "slice": [KEY_L], "lob": [KEY_I], "drop": [KEY_U],
+	"flat": [KEY_J], "topspin": [KEY_K, KEY_SPACE], "slice": [KEY_L], "lob": [KEY_I], "drop": [KEY_U],
 	"next_lesson": [KEY_N], "slow_motion": [KEY_T], "help": [KEY_H], "camera": [KEY_C],
 }
 const PADS := {

@@ -14,6 +14,7 @@ const Ai := preload("res://scripts/ai.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const Controls := preload("res://scripts/controls.gd")
+const Quality := preload("res://scripts/quality.gd")
 const Settings := preload("res://scripts/settings.gd")
 
 ## Camera height, distance behind the player, and zoom for each setting.
@@ -125,6 +126,7 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	stadium.near_side.visible = camera.position.z < 18.9
 	if Input.is_action_just_pressed("camera") and hud.visible:
 		Settings.change("camera", (Settings.values.camera + 1) % VIEWS.size())
 		hud.say("Camera: " + Settings.CAMERAS[Settings.values.camera])
@@ -136,6 +138,21 @@ func _process(delta: float) -> void:
 		_drift()
 	else:
 		aim_camera(1.0 - exp(-4.0 * delta))
+
+
+## Blurs everything well behind `distance`, as a television lens does. 0 turns it off.
+func lens(distance: float) -> void:
+	if distance <= 0.0 or Quality.level < 2:
+		camera.attributes = null
+		return
+	var a := camera.attributes as CameraAttributesPractical
+	if not a:
+		a = CameraAttributesPractical.new()
+		a.dof_blur_far_enabled = true
+		a.dof_blur_amount = 0.055
+		a.dof_blur_far_transition = 9.0
+		camera.attributes = a
+	a.dof_blur_far_distance = distance
 
 
 ## Behind the menus: a slow glide around the court.

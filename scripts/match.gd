@@ -32,6 +32,8 @@ var _strike_tick := 0        # when the last shot was hit
 var _end_tick := 0           # when the point was decided
 var _replay_due := false
 var _replay_view := Vector3.ZERO
+var _replay_kind := 0        # 0 behind the hitter, 1 low beside the court, 2 facing the hitter
+var _replays := 0
 var _since_replay := 9
 
 
@@ -48,6 +50,7 @@ func _ready() -> void:
 		near.window_scale = Roster.LEVELS[config.level].window
 	near.opponent = far
 	far.opponent = near
+	hud.rival = far
 	players = [near, far]
 	for p in players:
 		p.struck.connect(_struck)
@@ -115,13 +118,16 @@ func aim_camera(blend: float) -> void:
 		camera.position = p.position + away
 		var right := Vector3(-away.z, 0, away.x).normalized()
 		camera.look_at(p.position + Vector3(0, 1.12, 0) + right * 0.55)
+		lens(6.5)
 	elif _replay.playing:
 		var ball_at := _replay.focus
-		camera.fov = 40.0
+		camera.fov = 40.0 if _replay_kind == 0 else 34.0
+		lens(camera.position.distance_to(_last.position) + 5.0)
 		camera.position = _replay_view
-		_look = _look.lerp(_last.position.lerp(Vector3(ball_at.x, 0.0, ball_at.z), 0.45) + Vector3(0, 0.9, 0), blend * 0.5)
+		_look = _look.lerp(_last.position.lerp(Vector3(ball_at.x, 0.0, ball_at.z), [0.45, 0.38, 0.10][_replay_kind]) + Vector3(0, 0.9, 0), blend * 0.5)
 		camera.look_at(_look)
 	else:
+		lens(0.0)
 		super(blend)
 
 
@@ -180,6 +186,7 @@ func _show_board() -> void:
 			done.append(s[i])
 		hud.board.append({"name": players[i].profile.short, "sets": done, "games": score.games[i],
 				"points": score.point_text(i), "serving": score.server == i})
+	stadium.show_score(hud.board)
 	var situation := score.situation()
 	hud.note = situation if situation else ("Tiebreak" if score.tiebreak else ("Second serve" if serve_number == 2 else ""))
 
@@ -275,6 +282,12 @@ func _physics_process(delta: float) -> void:
 				_replay.advance(0.0, players, ball, sounds)
 				var spot := _last.position
 				_replay_view = Vector3(clampf(spot.x * 0.8 + 2.6 * _last.end, -6.5, 6.5), 2.1, clampf(spot.z + 6.4 * _last.end, -18.2, 18.2))
+				_replay_kind = _replays % 3 if _is_serve else _replays % 2
+				_replays += 1
+				if _replay_kind == 1:
+					_replay_view = Vector3(9.6, 1.35, clampf(spot.z - 5.0 * _last.end, -9.0, 9.0))
+				elif _replay_kind == 2:
+					_replay_view = Vector3(spot.x * 0.5 - 1.6, 1.25, spot.z - 9.0 * _last.end)
 				camera.position = _replay_view
 				_look = Vector3(spot.x * 0.6, 1.0, spot.z - 5.0 * _last.end)
 				hud.replay = true

@@ -43,10 +43,7 @@ static func theme() -> Theme:
 
 
 static func bold() -> Font:
-	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
-	font.variation_embolden = 0.7
-	return font
+	return preload("res://assets/font/SairaSemiCondensed-ExtraBold.ttf")
 
 
 static func label(text: String, size_px := 17, color := Color.WHITE, heavy := false) -> Label:
@@ -127,6 +124,8 @@ static func settings_panel(parent: Node) -> void:
 		grid.add_child(slider)
 	grid.add_child(label("Camera", 19))
 	choices(grid, Settings.CAMERAS, Settings.values.camera, 3, func(i: int) -> void: Settings.change("camera", i))
+	grid.add_child(label("Graphics", 19))
+	choices(grid, ["Auto", "Low", "Medium", "High"], Settings.values.quality, 4, func(i: int) -> void: Settings.change("quality", i))
 	for entry in [["Show where you are aiming", "aim"], ["Show the shot keys", "keys"],
 			["Replays of the best points", "replays"],
 			["Controller vibration", "vibration"], ["Full screen", "fullscreen"]]:
@@ -148,7 +147,7 @@ static func controls_panel(parent: Node) -> void:
 		names[3] = "Options" if ps else "Menu"
 		general.append(["Circle" if ps else "B", "Back, in menus"])
 	else:
-		general.append(["F11", "Full screen"])
+		general.append(["F11, F9", "Full screen, graphics level"])
 		general.append(["Controller", "Connect it and press any button"])
 	for i in names.size():
 		general[i][0] = names[i]
@@ -163,4 +162,4 @@ static func controls_panel(parent: Node) -> void:
 		for pair in part[1]:
 			grid.add_child(label(pair[0] if part[0] == "General" else Controls.label(pair[0]), 18, ACCENT))
 			grid.add_child(label(pair[1], 18))
-	parent.add_child(label("Every shot: hold the %s for power, let go when the ring above your player meets the circle." % ("button" if Controls.pad else "key"), 17, SOFT))
+	parent.add_child(label("Every shot: hold the %s for power, let go when the ring above your player meets the circle.\nIn trouble? A quick tap blocks the ball back safely." % ("button" if Controls.pad else "key"), 17, SOFT))

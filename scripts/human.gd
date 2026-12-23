@@ -6,6 +6,10 @@ const SERVES := {"flat": "serve_flat", "slice": "serve_slice", "topspin": "serve
 
 var help_moving := true     # runs to the ball for you when you are not steering
 var allow_serve := true
+const TAP := 0.14           # a press shorter than this is a block
+
+var _pressed_for := 0.0
+var _blocking := false      # tapped: the racket meets the ball by itself
 var _held := ""             # the control that is being held down
 
 
@@ -18,6 +22,11 @@ func _think(delta: float) -> void:
 	if not swinging and _follow <= 0.12:
 		_read_buttons(stick, delta)
 	_steer(stick)
+
+
+func cancel() -> void:
+	super()
+	_blocking = false
 
 
 func _serve(stick: Vector2) -> void:
@@ -63,18 +72,44 @@ func _read_buttons(stick: Vector2, delta: float) -> void:
 				button = control
 				_held = control
 				charge = 0.0
+				_pressed_for = 0.0
+				_blocking = false
 		return
+	if _blocking:
+		for control in BUTTONS:  # changed your mind: play a full shot after all
+			if Input.is_action_just_pressed(control):
+				button = control
+				_held = control
+				_pressed_for = 0.0
+				_blocking = false
+				return
+		if contact.is_empty():
+			cancel()
+		elif contact.time <= SWING:
+			charge = 0.0
+			swing(0.0, _block_aim(stick), true)
+		return
+	_pressed_for += delta
 	charge = minf(charge + delta / CHARGE_TIME, 1.0)
 	var letting_go := not Input.is_action_pressed(_held)
 	# Holding on for too long: the swing happens anyway, badly late.
 	var forced: bool = contact and contact.time < 0.02
 	if not letting_go and not forced:
 		return
+	if letting_go and _pressed_for < TAP and contact and contact.time > SWING + 0.14 and contact.time < 1.1:
+		_blocking = true
+		return
 	if contact.is_empty() or contact.time > 0.9:
 		if letting_go:
 			cancel()  # no ball to hit yet
 		return
 	swing(SWING - contact.time if letting_go else Shots.WORST, rally_aim(stick))
+
+
+## Blocks go back deep and near the middle, whatever the shot.
+func _block_aim(stick: Vector2) -> Vector3:
+	var at := rally_aim(stick)
+	return at if button in ["lob", "drop"] else Vector3(stick.x * 1.6, 0, -8.6)
 
 
 func rally_aim(stick: Vector2) -> Vector3:

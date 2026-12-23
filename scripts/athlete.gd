@@ -287,10 +287,12 @@ func _move(delta: float) -> void:
 # ---------------------------------------------------------------- hitting
 
 ## Starts the swing. `error` is how far off the ideal moment it was, in seconds.
-func swing(error: float, aim: Vector3) -> void:
+func swing(error: float, aim: Vector3, block := false) -> void:
 	var type := button if tossing else shot_for(button, contact.at, contact.bounces)
 	_rating = Shots.rate_timing(error / window(type))
 	_rating.error = error
+	if block:  # a safe, slow return that needs no timing
+		_rating = {"label": "Block", "quality": 0.85, "error": 0.0, "block": true}
 	_aim = aim
 	_to_contact = TOSS - toss_time if tossing else contact.time
 	_swing_length = maxf(_to_contact, 0.05)
@@ -331,6 +333,8 @@ func _run_swing(delta: float) -> void:
 			if type != "smash":
 				strain += clampf(at.y - 1.7, 0.0, 0.5)
 			strain += clampf(0.35 - at.y, 0.0, 0.3)
+			if _rating.get("block", false):
+				strain *= 0.45
 			_strike(type, at, clampf(strain, 0.0, 1.0))
 			return
 	_finish()

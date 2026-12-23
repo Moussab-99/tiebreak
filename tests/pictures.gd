@@ -19,7 +19,7 @@ func _initialize() -> void:
 			["controls", 0.6, func() -> void: main.menu.show_controls()],
 			["settings", 0.6, func() -> void: main.menu.show_settings()],
 			["result", 1.0, _result]]
-	for i in 5:
+	for i in 8:
 		if i < 2:
 			plan.append(["court%d_intro" % i, 1.4, _match.bind(i)])
 			plan.append(["court%d_intro2" % i, 2.6, func() -> void: pass])
@@ -39,7 +39,7 @@ func _result() -> void:
 
 
 func _match(court: int) -> void:
-	main.start_match({"you": [0, 4, 7, 2, 6][court], "rival": [1, 3, 0, 5, 1][court], "level": 2, "court": court,
+	main.start_match({"you": [0, 4, 7, 2, 6, 3, 5, 1][court], "rival": [1, 3, 0, 5, 1, 0, 2, 7][court], "level": 2, "court": court,
 			"watch": court > 1, "games": 6, "sets": 1, "help": true})
 
 

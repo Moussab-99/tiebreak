@@ -16,6 +16,7 @@ const PANEL := Color(0.05, 0.08, 0.14, 0.82)
 const ACCENT := Color(0.84, 0.93, 0.24)
 
 var player: Athlete
+var rival: Athlete           # their energy is shown too
 var camera: Camera3D
 var board: Array = []       # rows of {name, sets, games, points, serving}
 var note := ""              # small line under the scoreboard
@@ -120,11 +121,9 @@ func _draw() -> void:
 	_scoreboard()
 	_lesson()
 	_keys()
-	var bar := Rect2(28, size.y - 40, 200, 10)
-	draw_rect(bar.grow(3), Color(0, 0, 0, 0.45))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * player.stamina, bar.size.y)),
-			GREEN if player.stamina > 0.3 else RED)
-	_text(bar.position + Vector2(0, -9), "Stamina", 15, Color.WHITE)
+	_energy(28, "Stamina", player.stamina)
+	if rival:
+		_energy(size.x - 228, rival.profile.short.capitalize(), rival.stamina)
 	if _speed_age < 3.0 and speed_text:
 		var w := _width(speed_text, 22) + 28
 		_panel(Rect2(size.x - w - 24, 22, w, 38), PANEL)
@@ -136,10 +135,17 @@ func _draw() -> void:
 	if _message_age < 1.9:
 		var fade := clampf((1.9 - _message_age) * 3.0, 0.0, 1.0)
 		var pop := 1.0 + 0.35 * exp(-_message_age * 14.0)
-		_text(Vector2(size.x / 2, size.y * 0.21), _message, int(46 * pop), Color(_message_color, fade), true)
+		_text(Vector2(size.x / 2, size.y * 0.27), _message, int(46 * pop), Color(_message_color, fade), true)
 		if _detail:
-			_text(Vector2(size.x / 2, size.y * 0.21 + 32), _detail, 21, Color(1, 1, 1, fade), true)
+			_text(Vector2(size.x / 2, size.y * 0.27 + 32), _detail, 21, Color(1, 1, 1, fade), true)
 	_timing_ring()
+
+
+func _energy(left: float, title: String, amount: float) -> void:
+	var bar := Rect2(left, size.y - 40, 200, 10)
+	draw_rect(bar.grow(3), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * amount, bar.size.y)), GREEN if amount > 0.3 else RED)
+	_text(bar.position + Vector2(0, -9), title, 15, Color.WHITE)
 
 
 func _scoreboard() -> void:

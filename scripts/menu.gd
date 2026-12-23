@@ -188,20 +188,16 @@ func show_setup() -> void:
 	var middle := UI.column(row, 6)
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_preview(middle)
-	middle.add_child(UI.label("Opponent difficulty", 15, ACCENT))
-	var level_note := UI.label(LEVEL_NOTES[config.level], 15, UI.SOFT)
+	var level_note := _heading(middle, "Opponent difficulty", LEVEL_NOTES[config.level])
 	UI.choices(middle, Roster.LEVELS.map(func(l: Dictionary) -> String: return l.name), config.level, 4,
 			func(i: int) -> void:
 				config.level = i
 				level_note.text = LEVEL_NOTES[i])
-	middle.add_child(level_note)
-	middle.add_child(UI.label("Court", 15, ACCENT))
-	var about := UI.label(Courts.LIST[config.court].about, 15, UI.SOFT)
-	UI.choices(middle, Courts.LIST.map(func(c: Dictionary) -> String: return c.name), config.court, 5,
+	var about := _heading(middle, "Court", Courts.LIST[config.court].about)
+	UI.choices(middle, Courts.LIST.map(func(c: Dictionary) -> String: return c.name), config.court, 4,
 			func(i: int) -> void:
 				config.court = i
 				about.text = Courts.LIST[i].about)
-	middle.add_child(about)
 	var pair := HBoxContainer.new()
 	pair.add_theme_constant_override("separation", 20)
 	middle.add_child(pair)
@@ -223,6 +219,15 @@ func show_setup() -> void:
 	_side(row, 1)
 	for i in 2:
 		_pick(i, config.you if i == 0 else config.rival)
+
+
+## A heading with a remark beside it. Returns the remark.
+func _heading(parent: Node, title: String, remark: String) -> Label:
+	var line := UI.row(parent, 14)
+	line.add_child(UI.label(title, 15, ACCENT))
+	var note := UI.label(remark, 15, UI.SOFT)
+	line.add_child(note)
+	return note
 
 
 ## One player's column: names to choose from, then their abilities.

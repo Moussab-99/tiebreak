@@ -8,6 +8,7 @@ const Controls := preload("res://scripts/controls.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const UI := preload("res://scripts/ui.gd")
+const Quality := preload("res://scripts/quality.gd")
 
 var menu: Menu
 var game: Node3D             # the running match or training session
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_start_demo()
 	_lift_curtain()
+	add_child(Quality.new())
 
 
 func _pad_changed(id: int, connected: bool) -> void:
@@ -225,3 +227,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif key and key.pressed and not key.echo and key.keycode == KEY_F11:
 		Settings.change("fullscreen", not Settings.values.fullscreen)
+	elif key and key.pressed and not key.echo and key.keycode == KEY_F9:
+		Settings.change("quality", (Settings.values.quality + 1) % Quality.NAMES.size())
+		_tell("Graphics: " + Quality.NAMES[Settings.values.quality])

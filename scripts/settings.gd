@@ -6,7 +6,7 @@ const PATH := "user://settings.cfg"
 const CAMERAS := ["Close", "Standard", "High"]
 
 static var values := {
-	"volume": 0.8, "crowd": 0.6, "camera": 1, "keys": true, "aim": true, "replays": true, "vibration": true,
+	"volume": 0.8, "crowd": 0.6, "camera": 1, "keys": true, "aim": true, "replays": true, "vibration": true, "quality": 0,
 	"fullscreen": false, "played": false,
 	"you": 0, "rival": 1, "level": 0, "court": 0, "length": 0, "help": true,
 }
