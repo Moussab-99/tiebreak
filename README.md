@@ -11,9 +11,17 @@ Play: open **Tennis** from the app menu, or run `godot --path .`
 - `scripts/courts.gd`: courts, their colours, bounce and grip
 - `scripts/shots.gd`: speed, spin and height of every shot, and the timing windows
 - `scripts/training.gd`: the lessons
+- `scripts/player_model.gd`: how the players move; the stroke tables are at the top
+- `tools/build_players.py`: rebuilds the player models in `assets/players` (body, face, hair, kit).
+  Needs MakeHuman's data files, numpy and pillow. Not needed to play.
 
 Player ratings are estimates made up for this game. Real players' names are used
 for private play only; publishing the game would need their permission.
+
+The bodies, faces, hair and clothes are built from MakeHuman and its community asset
+packs, released as CC0 (free for any use). The faces are generic, not likenesses.
+
+Settings and last choices are kept in `~/.local/share/godot/app_userdata/Tennis/settings.cfg`.
 
 ## Tests
 
@@ -23,6 +31,8 @@ for private play only; publishing the game would need their permission.
     godot --headless --fixed-fps 120 --path . -s tests/robot.gd -- match 3000 0.07 1 0 1
     # computer against computer: player, level, player, level, court, seconds
     godot --headless --fixed-fps 120 --path . -s tests/simulate.gd -- 0 2 1 2 0 1200
+    # every menu screen and its buttons
+    godot --headless --path . -s tests/screens.gd
     # frame rate on every court, and pictures of every screen (these open a window)
-    godot --path . -s tests/speed.gd
-    godot --path . -s tests/pictures.gd -- /some/folder
+    godot --path . --disable-vsync -s tests/speed.gd
+    godot --path . --disable-vsync -s tests/pictures.gd -- /some/folder

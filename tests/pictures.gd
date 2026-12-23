@@ -1,6 +1,6 @@
 extends SceneTree
 ## Saves pictures of the menus and of every court. Opens a window.
-## godot --path . -s tests/pictures.gd -- <folder>
+## godot --path . --disable-vsync -s tests/pictures.gd -- <folder>   (a locked screen stops the window without --disable-vsync)
 
 var main: Node
 var folder := ""
@@ -16,14 +16,26 @@ func _initialize() -> void:
 	plan = [["title", 0.6, func() -> void: pass],
 			["setup", 0.8, func() -> void: main.menu.show_setup()],
 			["training_menu", 0.6, func() -> void: main.menu.show_training()],
-			["controls", 0.6, func() -> void: main.menu.show_controls()]]
+			["controls", 0.6, func() -> void: main.menu.show_controls()],
+			["settings", 0.6, func() -> void: main.menu.show_settings()],
+			["result", 1.0, _result]]
 	for i in 5:
-		plan.append(["court%d_ready" % i, 1.2, _match.bind(i)])
+		if i < 2:
+			plan.append(["court%d_intro" % i, 1.4, _match.bind(i)])
+			plan.append(["court%d_intro2" % i, 2.6, func() -> void: pass])
+		plan.append(["court%d_ready" % i, 1.2 if i > 1 else 2.6, _match.bind(i) if i > 1 else func() -> void: pass])
 		plan.append(["court%d_a" % i, 2.6, func() -> void: pass])
 		plan.append(["court%d_b" % i, 1.3, func() -> void: pass])
 	plan.append(["pause", 0.4, func() -> void: main.pause()])
 	for i in [0, 4, 5, 6]:
 		plan.append(["lesson%d" % (i + 1), 3.0, _lesson.bind(i)])
+
+
+func _result() -> void:
+	var stats := []
+	for i in 2:
+		stats.append({"points": 30 - i * 16, "aces": 3, "double_faults": 1, "winners": 9, "errors": 6, "fastest": 201})
+	main.menu.show_result({"winner": 0, "sets": [[6, 2]], "names": ["Carlos Alcaraz", "Jannik Sinner"], "stats": stats})
 
 
 func _match(court: int) -> void:

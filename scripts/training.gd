@@ -95,6 +95,8 @@ func start_lesson(which: int) -> void:
 	_stand()
 	var serve: bool = lesson.feed == "serve"
 	hud.keys = Controls.serve_keys() if serve else Controls.rally_keys()
+	if not Settings.values.keys:
+		hud.keys = []
 	hud.keys_title = "Serves" if serve else "Shots"
 	hud.hint = "%s move and aim    Shift sprint    %s next lesson    %s slow motion    Esc menu" % [
 			Controls.move_keys(), Controls.label("next_lesson"), Controls.label("slow_motion")]

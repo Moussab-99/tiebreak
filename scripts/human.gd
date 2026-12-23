@@ -46,6 +46,16 @@ func serve_aim(steer: float) -> Vector3:
 	return Vector3(-serve_half * 2.1 + steer * 1.45, 0, -depth[button] * end)
 
 
+## Where the ball would go if you let go now, for the marker on court.
+func aim_spot() -> Vector3:
+	var stick := Input.get_vector("left", "right", "up", "down")
+	if tossing and not swinging:
+		return serve_aim(stick.x)
+	if button != "" and contact and not swinging:
+		return rally_aim(stick)
+	return Vector3.INF
+
+
 func _read_buttons(stick: Vector2, delta: float) -> void:
 	if button == "":
 		for control in BUTTONS:

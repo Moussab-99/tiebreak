@@ -52,6 +52,14 @@ var serve_half := 1.0       # which half of the court it serves from, in world x
 var tossing := false
 var toss_time := 0.0
 
+var idle := false           # stands still: introductions
+var mood: int:
+	set(value):
+		if _model:
+			_model.mood = value
+	get:
+		return _model.mood if _model else Model.PLAY
+
 var _model: Model
 var _rating := {}
 var _aim := Vector3.ZERO
@@ -64,6 +72,7 @@ var _height := 1.0
 var _lift := 0.4
 var _mode := Model.GROUND
 var _toss_from := Vector3.ZERO
+var _hit_point := Vector3.INF
 var _dump := false          # this shot goes into the net
 
 
@@ -92,6 +101,21 @@ func place(at: Vector3) -> void:
 	contact = {}
 	cancel()
 	_follow = 0.0
+
+
+## The little hop when the other player hits.
+func hop() -> void:
+	if velocity.length() < 2.5:
+		_model.split_step()
+
+
+func snapshot() -> Array:
+	return [position, _model.snapshot()]
+
+
+func show_snapshot(shot: Array) -> void:
+	position = shot[0]
+	_model.show_snapshot(shot[1])
 
 
 func cancel() -> void:
@@ -216,6 +240,8 @@ func _physics_process(delta: float) -> void:
 		_toss(delta)
 	if walk_to != Vector3.INF:
 		_walk()
+	elif idle:
+		pass
 	else:
 		_think(delta)
 	_move(delta)
@@ -401,4 +427,12 @@ func _animate(delta: float) -> void:
 	else:
 		ready = 1.0
 	_ready_pose = move_toward(_ready_pose, ready, delta * (7.0 if ready < 0.5 else 4.0))
+	_model.look_at_point = ball.position if ball.visible else Vector3.INF
+	_model.hand_target = ball.position if serving and not swinging and (not tossing or toss_time < 0.38) else Vector3.INF
+	if swinging:
+		if tossing:
+			_hit_point = Vector3(position.x + 0.30 * end * profile.hand, serve_height(), position.z - 0.42 * end)
+		elif contact:
+			_hit_point = contact.at
+	_model.contact_point = _hit_point if swinging or _follow > FOLLOW * 0.6 else Vector3.INF
 	_model.pose(delta, velocity * Vector3(end, 1, end), _swing_pose, _ready_pose, side, _height, _lift, _mode)

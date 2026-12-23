@@ -78,6 +78,16 @@ func stop() -> void:
 		dot.visible = false
 
 
+## Shown somewhere without flying, leaving a trail.
+func replay(at: Vector3, shown: bool) -> void:
+	visible = shown
+	position = at
+	_history.push_front(at)
+	if _history.size() > TRAIL * 2:
+		_history.pop_back()
+	_draw_trail()
+
+
 func _forecast() -> void:
 	path = Physics.predict(state, 4.0, 1.0 / 120.0, bounces)
 	path_age = 0.0
@@ -94,12 +104,12 @@ func _physics_process(delta: float) -> void:
 				bounces += 1
 			_forecast()
 			touched.emit(event, state.pos)
-	position = state.pos
-	_history.push_front(position)
-	if _history.size() > TRAIL * 2:
-		_history.pop_back()
+	replay(state.pos, true)
+
+
+func _draw_trail() -> void:
 	for i in TRAIL:
 		var k := i * 2 + 1
-		_dots[i].visible = k < _history.size()
+		_dots[i].visible = visible and k < _history.size()
 		if _dots[i].visible:
 			_dots[i].global_position = _history[k]

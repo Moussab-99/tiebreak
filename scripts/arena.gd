@@ -14,6 +14,10 @@ const Ai := preload("res://scripts/ai.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const Controls := preload("res://scripts/controls.gd")
+const Settings := preload("res://scripts/settings.gd")
+
+## Camera height, distance behind the player, and zoom for each setting.
+const VIEWS := [[3.9, 8.6, 38.0], [5.3, 10.6, 36.0], [8.2, 12.2, 36.0]]
 
 signal finished(result: Dictionary)
 
@@ -26,6 +30,8 @@ var hud: Hud
 var sounds: Sounds
 var rng := RandomNumberGenerator.new()
 var _landing: MeshInstance3D
+var _aim_ring: MeshInstance3D
+var _time := 0.0
 var _look := Vector3(0, 0.6, -0.5)
 
 
@@ -38,7 +44,9 @@ func _ready() -> void:
 	stadium = Stadium.new(Courts.LIST[config.court])
 	add_child(stadium)
 	sounds = Sounds.new()
+	sounds.muted = config.get("demo", false)
 	add_child(sounds)
+	sounds.crowd(true)
 	ball = Ball.new()
 	add_child(ball)
 	ball.touched.connect(_ball_touched)
@@ -47,6 +55,8 @@ func _ready() -> void:
 	add_child(near)
 	_landing = ring(Vector3.ZERO, 0.28, Color(0.9, 1.0, 0.4, 0.8))
 	_landing.visible = false
+	_aim_ring = ring(Vector3.ZERO, 0.42, Color(1.0, 1.0, 1.0, 0.75))
+	_aim_ring.visible = false
 	camera = Camera3D.new()
 	camera.fov = 36.0
 	add_child(camera)
@@ -59,6 +69,7 @@ func _ready() -> void:
 	hud.player = near
 	hud.camera = camera
 	layer.add_child(hud)
+	hud.visible = not config.get("demo", false)
 	near.released.connect(hud.rate)
 
 
@@ -101,12 +112,32 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	aim_camera(1.0 - exp(-4.0 * delta))
+	_time += delta
+	if Input.is_action_just_pressed("camera") and hud.visible:
+		Settings.change("camera", (Settings.values.camera + 1) % VIEWS.size())
+		hud.say("Camera: " + Settings.CAMERAS[Settings.values.camera])
+	var spot: Vector3 = (near as Human).aim_spot() if near is Human and Settings.values.aim else Vector3.INF
+	_aim_ring.visible = spot != Vector3.INF
+	if _aim_ring.visible:
+		_aim_ring.position = Vector3(spot.x, 0.016, spot.z)
+	if config.get("demo", false):
+		_drift()
+	else:
+		aim_camera(1.0 - exp(-4.0 * delta))
+
+
+## Behind the menus: a slow glide around the court.
+func _drift() -> void:
+	var turn := 0.55 + sin(_time * 0.05) * 0.5
+	camera.position = Vector3(sin(turn) * 17.5, 4.6 + sin(_time * 0.07) * 1.2, cos(turn) * 17.5)
+	camera.look_at(Vector3(-2.2, 0.9, 0))
 
 
 func aim_camera(blend: float) -> void:
-	var back := maxf(near.position.z, 10.5) + 10.6
-	var place := Vector3(near.position.x * 0.5, 5.3, back)
+	var view: Array = VIEWS[Settings.values.camera]
+	var back: float = maxf(near.position.z, 10.5) + view[1]
+	var place := Vector3(near.position.x * 0.5, view[0], back)
+	camera.fov = view[2]
 	camera.position = place if blend >= 1.0 else camera.position.lerp(place, blend)
 	var focus := Vector3(camera.position.x * 0.5, 0.7, -0.5)
 	_look = focus if blend >= 1.0 else _look.lerp(focus, blend)

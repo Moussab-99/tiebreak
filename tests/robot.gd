@@ -182,7 +182,7 @@ func _report() -> void:
 
 func _process(_delta: float) -> bool:
 	frames += 1
-	if folder and main.game and frames % 23 == 0 and pictures < 60 and main.game.phase == 1:
-		root.get_texture().get_image().save_png("%s/%02d.png" % [folder, pictures])
+	if folder and main.game and frames % 23 == 0 and pictures < 60 and (main.game.phase in [1, 2, 4] or main.game._replay.playing):
+		root.get_texture().get_image().save_png("%s/%02d%s.png" % [folder, pictures, "_replay" if main.game._replay.playing else ""])
 		pictures += 1
 	return false

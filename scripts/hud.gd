@@ -3,6 +3,7 @@ extends Control
 
 const Shots := preload("res://scripts/shots.gd")
 const Athlete := preload("res://scripts/athlete.gd")
+const UI := preload("res://scripts/ui.gd")
 
 const RING := 26.0          # size of the fixed circle to match
 const SPREAD := 130.0       # how fast the moving ring closes, pixels per second
@@ -22,6 +23,10 @@ var keys: Array = []        # [[key, shot], ...]
 var keys_title := ""
 var hint := ""
 var lesson := {}            # {title, text, progress, goal}
+var rally := 0              # shots in this point
+var intro := {}             # {name, about, line, court} while a player is introduced
+var replay := false
+var _boxes := {}
 var _message := ""
 var _detail := ""
 var _message_color := Color.WHITE
@@ -29,6 +34,7 @@ var _message_age := 9.0
 var _rating := ""
 var _rating_color := Color.WHITE
 var _rating_age := 9.0
+var _rating_tip := ""
 var _speed_age := 9.0
 
 
@@ -47,6 +53,9 @@ func say(text: String, color := Color.WHITE, detail := "") -> void:
 func rate(rating: Dictionary) -> void:
 	_rating = rating.label
 	_rating_color = GREEN if rating.quality >= 1.0 else (YELLOW if rating.quality >= 0.6 else RED)
+	_rating_tip = ""
+	if rating.quality < 1.0 and rating.has("error"):
+		_rating_tip = "let go later" if rating.error < 0.0 else "let go sooner"
 	_rating_age = 0.0
 
 
@@ -76,7 +85,37 @@ func _text(at: Vector2, text: String, size_px: int, color: Color, centred := fal
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
 
 
+func _panel(area: Rect2, color: Color, radius := 8) -> void:
+	var id := [color, radius]
+	if not _boxes.has(id):
+		_boxes[id] = UI.flat(color, Color.TRANSPARENT, radius)
+	draw_style_box(_boxes[id], area)
+
+
+func _introduction() -> void:
+	var at := Vector2(size.x * 0.07, size.y * 0.62)
+	var width := maxf(_width(intro.name, 46), _width(intro.about, 20)) + 60
+	_panel(Rect2(at, Vector2(width, 128)), PANEL, 12)
+	draw_rect(Rect2(at + Vector2(0, 14), Vector2(5, 100)), ACCENT)
+	_text(at + Vector2(28, 34), intro.line.to_upper(), 16, ACCENT, false, false)
+	_text(at + Vector2(28, 80), intro.name, 46, Color.WHITE, false, false)
+	_text(at + Vector2(28, 110), intro.about, 20, Color(0.84, 0.89, 0.95), false, false)
+	_text(Vector2(30, 44), intro.court, 22, Color.WHITE)
+	_text(Vector2(size.x / 2, size.y - 22), "Press Enter to skip", 16, Color(1, 1, 1, 0.8), true)
+
+
 func _draw() -> void:
+	if intro:
+		_introduction()
+		return
+	if replay:
+		var bar_height := size.y * 0.085
+		draw_rect(Rect2(0, 0, size.x, bar_height), Color.BLACK)
+		draw_rect(Rect2(0, size.y - bar_height, size.x, bar_height), Color.BLACK)
+		draw_circle(Vector2(38, bar_height / 2), 7.0, RED)
+		_text(Vector2(56, bar_height / 2 + 8), "REPLAY", 22, Color.WHITE, false, false)
+		_text(Vector2(size.x / 2, size.y - bar_height / 2 + 6), "Press Enter to skip", 16, Color(1, 1, 1, 0.75), true, false)
+		return
 	_scoreboard()
 	_lesson()
 	_keys()
@@ -87,11 +126,16 @@ func _draw() -> void:
 	_text(bar.position + Vector2(0, -9), "Stamina", 15, Color.WHITE)
 	if _speed_age < 3.0 and speed_text:
 		var w := _width(speed_text, 22) + 28
-		draw_rect(Rect2(size.x - w - 24, 22, w, 38), PANEL)
+		_panel(Rect2(size.x - w - 24, 22, w, 38), PANEL)
 		_text(Vector2(size.x - w - 10, 49), speed_text, 22, Color.WHITE, false, false)
+	if rally >= 4:
+		var wide := _width("Rally %d" % rally, 18) + 24
+		_panel(Rect2(size.x - 24 - wide, 66, wide, 30), PANEL, 5)
+		_text(Vector2(size.x - 12 - wide, 87), "Rally %d" % rally, 18, ACCENT, false, false)
 	if _message_age < 1.9:
 		var fade := clampf((1.9 - _message_age) * 3.0, 0.0, 1.0)
-		_text(Vector2(size.x / 2, size.y * 0.21), _message, 42, Color(_message_color, fade), true)
+		var pop := 1.0 + 0.35 * exp(-_message_age * 14.0)
+		_text(Vector2(size.x / 2, size.y * 0.21), _message, int(46 * pop), Color(_message_color, fade), true)
 		if _detail:
 			_text(Vector2(size.x / 2, size.y * 0.21 + 32), _detail, 21, Color(1, 1, 1, fade), true)
 	_timing_ring()
@@ -109,7 +153,7 @@ func _scoreboard() -> void:
 	for i in board.size():
 		var row: Dictionary = board[i]
 		var y := top + i * 34.0
-		draw_rect(Rect2(left, y, name_width, 32), PANEL)
+		_panel(Rect2(left, y, name_width, 32), PANEL, 5)
 		if row.serving:
 			draw_circle(Vector2(left + 14, y + 16), 5.0, ACCENT)
 		_text(Vector2(left + 28, y + 23), row.name, 19, Color.WHITE, false, false)
@@ -118,13 +162,14 @@ func _scoreboard() -> void:
 			draw_rect(Rect2(x, y, 30, 32), Color(0.16, 0.20, 0.30, 0.9))
 			_text(Vector2(x + 15, y + 23), str(done), 19, Color(0.8, 0.84, 0.9), true, false)
 			x += 30
-		draw_rect(Rect2(x, y, 32, 32), Color(0.15, 0.36, 0.66, 0.95))
+		_panel(Rect2(x, y, 32, 32), Color(0.15, 0.36, 0.66, 0.95), 5)
 		_text(Vector2(x + 16, y + 23), str(row.games), 19, Color.WHITE, true, false)
 		x += 32
-		draw_rect(Rect2(x, y, 44, 32), Color(0.93, 0.95, 0.97, 0.95))
+		_panel(Rect2(x, y, 44, 32), Color(0.93, 0.95, 0.97, 0.95), 5)
 		_text(Vector2(x + 22, y + 23), row.points, 19, Color(0.06, 0.09, 0.16), true, false)
 	if note:
-		_text(Vector2(left + 2, top + 92), note, 18, ACCENT)
+		_panel(Rect2(left, top + 72, _width(note, 17) + 24, 28), PANEL, 5)
+		_text(Vector2(left + 12, top + 92), note, 17, ACCENT, false, false)
 
 
 func _lesson() -> void:
@@ -135,8 +180,8 @@ func _lesson() -> void:
 	for line in lines:
 		width = maxf(width, _width(line, 17))
 	var height := 62.0 + lines.size() * 23.0 + (22.0 if lesson.goal > 0 else 0.0)
-	draw_rect(Rect2(24, 20, width + 36, height), PANEL)
-	draw_rect(Rect2(24, 20, 4, height), ACCENT)
+	_panel(Rect2(24, 20, width + 36, height), PANEL, 10)
+	draw_rect(Rect2(24, 30, 4, height - 20), ACCENT)
 	_text(Vector2(42, 52), lesson.title, 24, Color.WHITE, false, false)
 	for i in lines.size():
 		_text(Vector2(42, 80 + i * 23), lines[i], 17, Color(0.86, 0.90, 0.95), false, false)
@@ -157,12 +202,12 @@ func _keys() -> void:
 	for pair in keys:
 		width = maxf(width, _width(pair[1], 18) + 48.0)
 	var top := size.y * 0.42
-	draw_rect(Rect2(24, top, width + 32, 44 + keys.size() * 38), PANEL)
+	_panel(Rect2(24, top, width + 32, 44 + keys.size() * 38), PANEL, 10)
 	_text(Vector2(40, top + 27), keys_title, 18, ACCENT, false, false)
 	for i in keys.size():
 		var y := top + 40 + i * 38
-		draw_rect(Rect2(40, y, 34, 30), Color(0.94, 0.96, 0.98))
-		draw_rect(Rect2(40, y + 27, 34, 3), Color(0.55, 0.60, 0.68))
+		_panel(Rect2(40, y, 34, 32), Color(0.50, 0.55, 0.63), 6)
+		_panel(Rect2(40, y, 34, 28), Color(0.94, 0.96, 0.98), 6)
 		_text(Vector2(57, y + 22), keys[i][0], 20, Color(0.06, 0.09, 0.16), true, false)
 		_text(Vector2(88, y + 22), keys[i][1], 18, Color.WHITE, false, false)
 	_text(Vector2(size.x / 2, size.y - 16), hint, 17, Color.WHITE, true)
@@ -173,9 +218,12 @@ func _timing_ring() -> void:
 	if camera.is_position_behind(head):
 		return
 	var at := camera.unproject_position(head)
-	if _rating_age < 0.9:
-		_text(at + Vector2(0, -34 - _rating_age * 22.0), _rating, 26,
-				Color(_rating_color, clampf((0.9 - _rating_age) * 3.0, 0.0, 1.0)), true)
+	if _rating_age < 1.1:
+		var fade := clampf((1.1 - _rating_age) * 3.0, 0.0, 1.0)
+		var up := at + Vector2(0, -40 - _rating_age * 18.0)
+		_text(up, _rating, 28, Color(_rating_color, fade), true)
+		if _rating_tip:
+			_text(up + Vector2(0, 24), _rating_tip, 17, Color(1, 1, 1, fade), true)
 	if player.swinging:
 		return
 	var wait := player.time_to_ideal()

@@ -5,10 +5,17 @@ const Menu := preload("res://scripts/menu.gd")
 const Match := preload("res://scripts/match.gd")
 const Training := preload("res://scripts/training.gd")
 const Controls := preload("res://scripts/controls.gd")
+const Settings := preload("res://scripts/settings.gd")
+const Sounds := preload("res://scripts/sounds.gd")
+const UI := preload("res://scripts/ui.gd")
 
 var menu: Menu
 var game: Node3D             # the running match or training session
+var demo: Node3D             # two computer players, behind the menus
 var _layer: CanvasLayer
+var _curtain: ColorRect
+var _clicks: Sounds
+var _calm := true
 var _pause: Control
 var _restart: Callable
 
@@ -16,6 +23,11 @@ var _restart: Callable
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Controls.bind()
+	Settings.restore()
+	Settings.apply()
+	_clicks = Sounds.new()
+	add_child(_clicks)
+	get_tree().node_added.connect(_give_sound)
 	_layer = CanvasLayer.new()
 	_layer.layer = 10
 	add_child(_layer)
@@ -23,7 +35,55 @@ func _ready() -> void:
 	menu.play.connect(start_match)
 	menu.train.connect(start_training)
 	menu.quit_game.connect(func() -> void: get_tree().quit())
+	menu.page_shown.connect(func(calm: bool) -> void:
+		_calm = calm
+		_run_demo())
 	_layer.add_child(menu)
+	_curtain = ColorRect.new()
+	_curtain.color = Color(0.02, 0.04, 0.08)
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_curtain)
+	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_start_demo()
+	_lift_curtain()
+
+
+func _give_sound(node: Node) -> void:
+	if node is BaseButton:
+		(node as BaseButton).pressed.connect(func() -> void: _clicks.play("press", 0.6))
+		(node as BaseButton).mouse_entered.connect(func() -> void: _clicks.play("tick", 0.5))
+
+
+## Screens never snap from one to the next.
+func _lift_curtain() -> void:
+	_layer.move_child(_curtain, -1)
+	_curtain.modulate.a = 1.0
+	_curtain.create_tween().tween_property(_curtain, "modulate:a", 0.0, 0.45)
+
+
+func _start_demo() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var a := randi() % 8
+	demo = Match.new({"you": a, "rival": (a + 1 + randi() % 7) % 8, "level": 3, "court": menu.config.court,
+			"watch": true, "demo": true, "games": 6, "sets": 2, "help": true})
+	demo.finished.connect(func(_r: Dictionary) -> void:
+		_end_demo()
+		_start_demo())
+	add_child(demo)
+	_run_demo()
+
+
+func _run_demo() -> void:
+	if demo:
+		demo.process_mode = Node.PROCESS_MODE_PAUSABLE if _calm else Node.PROCESS_MODE_DISABLED
+
+
+func _end_demo() -> void:
+	if demo:
+		remove_child(demo)
+		demo.queue_free()
+		demo = null
 
 
 func start_match(config: Dictionary) -> void:
@@ -41,10 +101,12 @@ func start_training(config: Dictionary) -> void:
 
 func _begin(next: Node3D) -> void:
 	_close()
+	_end_demo()
 	menu.visible = false
 	game = next
 	game.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(game)
+	_lift_curtain()
 
 
 func _close() -> void:
@@ -59,6 +121,9 @@ func to_menu() -> void:
 	_close()
 	menu.visible = true
 	menu.show_title()
+	if not demo:
+		_start_demo()
+	_lift_curtain()
 
 
 func resume() -> void:
@@ -71,29 +136,35 @@ func resume() -> void:
 func pause() -> void:
 	get_tree().paused = true
 	_pause = ColorRect.new()
-	_pause.color = Color(0.02, 0.04, 0.08, 0.72)
+	_pause.color = Color(0.02, 0.04, 0.08, 0.80)
 	_pause.theme = menu.theme
 	_layer.add_child(_pause)
 	_pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_page("Paused", func(box: Node) -> void:
+		for entry in [["Resume", resume], ["Settings", _pause_page.bind("Settings", UI.settings_panel)],
+				["Controls", _pause_page.bind("Controls", UI.controls_panel)],
+				["Restart", func() -> void: _restart.call()], ["Main menu", to_menu]]:
+			var b := UI.button(entry[0], entry[1], 22)
+			b.custom_minimum_size = Vector2(320, 50)
+			box.add_child(b))
+
+
+func _pause_page(title: String, fill: Callable) -> void:
+	for old in _pause.get_children():
+		old.queue_free()
 	var middle := CenterContainer.new()
 	_pause.add_child(middle)
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	middle.add_child(box)
-	var title := Label.new()
-	title.text = "Paused"
-	title.add_theme_font_size_override("font_size", 44)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	for entry in [["Resume", resume], ["Restart", func() -> void: _restart.call()], ["Main menu", to_menu]]:
-		var b := Button.new()
-		b.text = entry[0]
-		b.custom_minimum_size = Vector2(300, 50)
-		b.add_theme_font_size_override("font_size", 22)
-		b.pressed.connect(entry[1])
-		box.add_child(b)
-	(box.get_child(1) as Button).grab_focus()
+	var box := UI.column(middle, 12)
+	var heading := UI.label(title, 44, Color.WHITE, true)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(heading)
+	fill.call(box)
+	var first := box.get_child(1) as Button
+	if title != "Paused":
+		first = UI.button("Back to the game", resume, 20)
+		box.add_child(first)
+	first.grab_focus()
 
 
 func _input(event: InputEvent) -> void:
@@ -110,6 +181,4 @@ func _input(event: InputEvent) -> void:
 			menu.show_title()
 		get_viewport().set_input_as_handled()
 	elif key and key.pressed and not key.echo and key.keycode == KEY_F11:
-		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full
-				else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		Settings.change("fullscreen", not Settings.values.fullscreen)

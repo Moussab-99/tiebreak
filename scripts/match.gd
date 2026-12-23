@@ -2,8 +2,12 @@ extends "res://scripts/arena.gd"
 ## A full match: serves, faults, lets, points, games, sets.
 
 const Score := preload("res://scripts/score.gd")
+const Replay := preload("res://scripts/replay.gd")
+const Model := preload("res://scripts/player_model.gd")
 
-enum { READY, RALLY, OVER, DONE }
+const INTRO := 2.6           # seconds for each player
+
+enum { READY, RALLY, OVER, DONE, INTRODUCTION }
 
 var far: Ai
 var players: Array[Athlete] = []
@@ -22,6 +26,13 @@ var _half := 1.0
 var _clock := 0.0
 var _served_type := ""
 var _pending := ""           # "point" or "serve" after the pause
+var _waited := 0.0           # since the point ended
+var _replay := Replay.new()
+var _strike_tick := 0        # when the last shot was hit
+var _end_tick := 0           # when the point was decided
+var _replay_due := false
+var _replay_view := Vector3.ZERO
+var _since_replay := 9
 
 
 func _ready() -> void:
@@ -43,7 +54,75 @@ func _ready() -> void:
 		stats.append({"points": 0, "aces": 0, "double_faults": 0, "winners": 0, "errors": 0,
 				"fastest": 0, "first_in": 0, "first_total": 0, "shots": {}})
 	score = Score.new(config.games, config.sets, rng.randi() % 2)
-	_new_point()
+	if config.get("intro", near is Human):
+		_introduce()
+	else:
+		_new_point()
+
+
+# ---------------------------------------------------------------- introductions
+
+func _introduce() -> void:
+	phase = INTRODUCTION
+	_clock = 0.0
+	var spots := _spots()
+	for i in 2:
+		players[i].place(spots[i])
+		players[i].idle = true
+		players[i].mood = Model.RELAXED
+	_present(0)
+
+
+func _present(which: int) -> void:
+	var who: Dictionary = players[which].profile
+	hud.intro = {"name": who.name, "about": who.about,
+			"line": "You" if which == 0 else "Opponent, %s" % Roster.LEVELS[config.level].name,
+			"court": Courts.LIST[config.court].name}
+
+
+func _run_introduction(delta: float) -> void:
+	var before := _clock
+	_clock += delta
+	if before < INTRO and _clock >= INTRO:
+		_present(1)
+	if _clock >= INTRO * 2.0 or (_clock > 0.4 and _skipping()):
+		hud.intro = {}
+		for p in players:
+			p.idle = false
+		aim_camera(1.0)
+		_new_point()
+
+
+func _skipping() -> bool:
+	if near is Ai:
+		return false
+	for action in Human.BUTTONS + ["ui_accept"]:
+		if Input.is_action_just_pressed(action):
+			return true
+	return false
+
+
+func aim_camera(blend: float) -> void:
+	if phase == INTRODUCTION:
+		var which := 0 if _clock < INTRO else 1
+		var p := players[which]
+		var t := fmod(_clock, INTRO) / INTRO
+		var side_way := lerpf(-1.5, -0.7, t)
+		camera.fov = 30.0
+		var away := Vector3(side_way * p.end, 1.55, -lerpf(4.6, 4.0, t) * p.end)
+		if which == 0:  # from the side, so the stands are behind
+			away = Vector3(lerpf(4.4, 3.8, t), 1.55, -1.7)
+		camera.position = p.position + away
+		var right := Vector3(-away.z, 0, away.x).normalized()
+		camera.look_at(p.position + Vector3(0, 1.12, 0) + right * 0.55)
+	elif _replay.playing:
+		var ball_at := _replay.focus
+		camera.fov = 40.0
+		camera.position = _replay_view
+		_look = _look.lerp(_last.position.lerp(Vector3(ball_at.x, 0.0, ball_at.z), 0.45) + Vector3(0, 0.9, 0), blend * 0.5)
+		camera.look_at(_look)
+	else:
+		super(blend)
 
 
 func _server() -> Athlete:
@@ -75,6 +154,7 @@ func _set_up_serve() -> void:
 	var spots := _spots()
 	for i in 2:
 		players[i].place(spots[i])
+		players[i].mood = Model.PLAY
 	var other := players[1 - score.server]
 	if other is Ai:
 		(other as Ai).home = spots[1 - score.server]
@@ -83,8 +163,9 @@ func _set_up_serve() -> void:
 	server.begin_serve(_half)
 	_show_board()
 	var yours := server == near
+	hud.rally = 0
 	hud.keys = Controls.serve_keys() if yours else Controls.rally_keys()
-	if near is Ai:
+	if near is Ai or not Settings.values.keys:
 		hud.keys = []
 	hud.keys_title = ("Your serve" if serve_number == 1 else "Second serve") if yours else "%s to serve" % far.profile.short
 	hud.hint = "Hold to toss, let go when the ring meets the circle.  Left / right aims, up is harder, down is safer." if yours \
@@ -110,11 +191,15 @@ func _struck(who: Athlete, info: Dictionary) -> void:
 	_is_serve = info.serve
 	_clipped = false
 	rally += 1
+	_strike_tick = _replay.count
+	hud.rally = rally
+	other.hop()
 	var tally: Dictionary = stats[players.find(who)].shots
 	tally[info.type] = tally.get(info.type, 0) + 1
 	ball.launch(info.shot)
 	var kmh := roundi(info.shot.vel.length() * 3.6)
 	sounds.play("hit", clampf(kmh / 150.0, 0.3, 1.0))
+	_replay.note("hit", clampf(kmh / 150.0, 0.3, 1.0))
 	other.can_play = true
 	other.returning = info.serve
 	if info.serve:
@@ -132,6 +217,8 @@ func _struck(who: Athlete, info: Dictionary) -> void:
 
 func _ball_touched(event: int, at: Vector3) -> void:
 	super(event, at)
+	if event == Physics.BOUNCE:
+		_replay.note("bounce", 0.6)
 	if phase != RALLY:
 		return
 	if event == Physics.NET_CORD and _is_serve and _bounces == 0:
@@ -148,7 +235,7 @@ func _ball_touched(event: int, at: Vector3) -> void:
 		if not Court.in_service_box(at, other_end, -_half):
 			_fault("Net" if at.z * other_end < 0.0 else "Out")
 		elif _clipped:
-			_replay()
+			_let()
 		else:
 			if serve_number == 1:
 				stats[hitter].first_in += 1
@@ -158,7 +245,16 @@ func _ball_touched(event: int, at: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _replay.playing:
+		if _skipping() or not _replay.advance(delta, players, ball, sounds):
+			_end_replay()
+		return
 	super(delta)
+	if phase == INTRODUCTION:
+		_run_introduction(delta)
+		return
+	if near is Human and phase in [READY, RALLY, OVER]:
+		_replay.record(players, ball)
 	if phase == RALLY and ball.live:
 		var p := ball.position
 		if absf(p.z) > 21.0 or absf(p.x) > 12.0:
@@ -171,10 +267,26 @@ func _physics_process(delta: float) -> void:
 				_point(1 - hitter, "out")
 	if phase == OVER:
 		_clock -= delta
-		if _clock < 1.5 and _pending == "point":
+		_waited += delta
+		if _replay_due and _waited > 1.3:
+			_replay_due = false
+			if _replay.begin(_strike_tick - 100, _end_tick + 45, players, ball):
+				_since_replay = 0
+				_replay.advance(0.0, players, ball, sounds)
+				var spot := _last.position
+				_replay_view = Vector3(clampf(spot.x * 0.8 + 2.6 * _last.end, -6.5, 6.5), 2.1, clampf(spot.z + 6.4 * _last.end, -18.2, 18.2))
+				camera.position = _replay_view
+				_look = Vector3(spot.x * 0.6, 1.0, spot.z - 5.0 * _last.end)
+				hud.replay = true
+				return
+		if _waited > 0.8 and _skipping():
+			_replay_due = false
+			_clock = 0.0
+		if _clock < 1.5 and _pending == "point" and not _replay_due:
 			var spots := _spots()
 			for i in 2:
 				players[i].walk_to = spots[i]
+				players[i].mood = Model.RELAXED
 		if _clock <= 0.0:
 			if _pending == "serve":
 				_set_up_serve()
@@ -184,12 +296,21 @@ func _physics_process(delta: float) -> void:
 		_clock -= delta
 		if _clock <= 0.0 and _clock + delta > 0.0:
 			finished.emit({"winner": score.winner, "sets": score.finished_sets, "stats": stats,
-					"names": [near.profile.name, far.profile.name]})
+					"names": [near.profile.name, far.profile.name], "config": config})
+
+
+func _end_replay() -> void:
+	_replay.finish(players, ball)
+	hud.replay = false
+	_clock = 0.0
+	_new_point()
+	aim_camera(1.0)
 
 
 func _pause(seconds: float, next: String) -> void:
 	phase = OVER
 	_clock = seconds
+	_waited = 0.0
 	_pending = next
 	for p in players:
 		p.can_play = false
@@ -197,7 +318,7 @@ func _pause(seconds: float, next: String) -> void:
 			p.cancel()
 
 
-func _replay() -> void:
+func _let() -> void:
 	hud.say("Let", Hud.YELLOW, "The serve touched the net. Play it again.")
 	history.append("let")
 	_pause(1.4, "serve")
@@ -235,6 +356,12 @@ func _point(winner: int, how: String) -> void:
 	var big := how in ["ace", "winner"] or rally > 8 or won != "point"
 	sounds.play("applause" if big else "clap", 1.0 if won != "point" else 0.7)
 	stadium.cheer(1.2 if big else 0.4)
+	_since_replay += 1
+	_end_tick = _replay.count
+	_replay_due = how in ["ace", "winner"] and won != "match" and near is Human and Settings.values.replays \
+			and (_since_replay >= 3 or won != "point")
+	players[winner].mood = Model.CELEBRATE if big else Model.RELAXED
+	players[1 - winner].mood = Model.DOWN if big else Model.RELAXED
 	_show_board()
 	_pause(3.0 if won != "point" else 2.4, "point")
 	if won == "match":
