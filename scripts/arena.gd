@@ -71,6 +71,18 @@ func _ready() -> void:
 	layer.add_child(hud)
 	hud.visible = not config.get("demo", false)
 	near.released.connect(hud.rate)
+	if near is Human:
+		near.struck.connect(_feel)
+		if Input.has_joy_light(Controls.device):
+			Input.set_joy_light(Controls.device, near.profile.shirt)
+
+
+## Controller vibration: a short, solid knock for a clean hit, a rattle for a bad one.
+func _feel(_who: Athlete, info: Dictionary) -> void:
+	if not Controls.pad or not Settings.values.vibration:
+		return
+	var clean: float = info.rating.quality
+	Input.start_joy_vibration(Controls.device, lerpf(0.9, 0.25, clean), lerpf(0.15, 0.45 + 0.45 * info.power, clean), lerpf(0.24, 0.11, clean))
 
 
 func _ball_touched(event: int, at: Vector3) -> void:

@@ -4,6 +4,7 @@ extends Control
 const Shots := preload("res://scripts/shots.gd")
 const Athlete := preload("res://scripts/athlete.gd")
 const UI := preload("res://scripts/ui.gd")
+const Controls := preload("res://scripts/controls.gd")
 
 const RING := 26.0          # size of the fixed circle to match
 const SPREAD := 130.0       # how fast the moving ring closes, pixels per second
@@ -19,7 +20,7 @@ var camera: Camera3D
 var board: Array = []       # rows of {name, sets, games, points, serving}
 var note := ""              # small line under the scoreboard
 var speed_text := ""
-var keys: Array = []        # [[key, shot], ...]
+var keys: Array = []        # [[action, shot], ...]
 var keys_title := ""
 var hint := ""
 var lesson := {}            # {title, text, progress, goal}
@@ -101,7 +102,7 @@ func _introduction() -> void:
 	_text(at + Vector2(28, 80), intro.name, 46, Color.WHITE, false, false)
 	_text(at + Vector2(28, 110), intro.about, 20, Color(0.84, 0.89, 0.95), false, false)
 	_text(Vector2(30, 44), intro.court, 22, Color.WHITE)
-	_text(Vector2(size.x / 2, size.y - 22), "Press Enter to skip", 16, Color(1, 1, 1, 0.8), true)
+	_text(Vector2(size.x / 2, size.y - 22), _skip_text(), 16, Color(1, 1, 1, 0.8), true)
 
 
 func _draw() -> void:
@@ -114,7 +115,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, size.y - bar_height, size.x, bar_height), Color.BLACK)
 		draw_circle(Vector2(38, bar_height / 2), 7.0, RED)
 		_text(Vector2(56, bar_height / 2 + 8), "REPLAY", 22, Color.WHITE, false, false)
-		_text(Vector2(size.x / 2, size.y - bar_height / 2 + 6), "Press Enter to skip", 16, Color(1, 1, 1, 0.75), true, false)
+		_text(Vector2(size.x / 2, size.y - bar_height / 2 + 6), _skip_text(), 16, Color(1, 1, 1, 0.75), true, false)
 		return
 	_scoreboard()
 	_lesson()
@@ -208,9 +209,30 @@ func _keys() -> void:
 		var y := top + 40 + i * 38
 		_panel(Rect2(40, y, 34, 32), Color(0.50, 0.55, 0.63), 6)
 		_panel(Rect2(40, y, 34, 28), Color(0.94, 0.96, 0.98), 6)
-		_text(Vector2(57, y + 22), keys[i][0], 20, Color(0.06, 0.09, 0.16), true, false)
+		_symbol(Vector2(57, y + 14), Controls.label(keys[i][0]))
 		_text(Vector2(88, y + 22), keys[i][1], 18, Color.WHITE, false, false)
 	_text(Vector2(size.x / 2, size.y - 16), hint, 17, Color.WHITE, true)
+
+
+## The name on a key or button; PlayStation shapes are drawn.
+func _symbol(at: Vector2, title: String) -> void:
+	match title:
+		"Cross":
+			for way in [Vector2(7, 7), Vector2(7, -7)]:
+				draw_line(at - way, at + way, Color(0.20, 0.42, 0.85), 3.0, true)
+		"Circle":
+			draw_arc(at, 8.0, 0, TAU, 32, Color(0.86, 0.22, 0.26), 3.0, true)
+		"Square":
+			draw_rect(Rect2(at - Vector2(7, 7), Vector2(14, 14)), Color(0.80, 0.30, 0.62), false, 3.0)
+		"Triangle":
+			var points := PackedVector2Array([at + Vector2(0, -9), at + Vector2(9, 6), at + Vector2(-9, 6), at + Vector2(0, -9), at + Vector2(9, 6)])
+			draw_polyline(points, Color(0.10, 0.60, 0.45), 3.0, true)
+		_:
+			_text(at + Vector2(0, 8), title, 20 if title.length() < 2 else 17, Color(0.06, 0.09, 0.16), true, false)
+
+
+func _skip_text() -> String:
+	return "Press %s to skip" % (Controls.label("ui_accept") if Controls.pad else "Enter")
 
 
 func _timing_ring() -> void:

@@ -128,7 +128,8 @@ static func settings_panel(parent: Node) -> void:
 	grid.add_child(label("Camera", 19))
 	choices(grid, Settings.CAMERAS, Settings.values.camera, 3, func(i: int) -> void: Settings.change("camera", i))
 	for entry in [["Show where you are aiming", "aim"], ["Show the shot keys", "keys"],
-			["Replays of the best points", "replays"], ["Full screen", "fullscreen"]]:
+			["Replays of the best points", "replays"],
+			["Controller vibration", "vibration"], ["Full screen", "fullscreen"]]:
 		grid.add_child(label(entry[0], 19))
 		choices(grid, ["On", "Off"], 0 if Settings.values[entry[1]] else 1, 2,
 				func(i: int) -> void: Settings.change(entry[1], i == 0))
@@ -136,9 +137,21 @@ static func settings_panel(parent: Node) -> void:
 
 static func controls_panel(parent: Node) -> void:
 	var sides := row(parent, 64)
-	var general := [[Controls.move_keys() + " / arrows", "Move, and aim as you let go"], ["Shift", "Sprint (uses stamina)"],
-			[Controls.label("camera"), "Change camera"], ["Esc", "Pause"], ["F11", "Full screen"],
-			["Gamepad", "Left stick moves and aims"], ["", "A flat, B topspin, X slice"], ["", "Y lob, RB drop shot, LB sprint"]]
+	var general := [["", "Move, and aim as you let go"], ["", "Sprint (uses stamina)"], ["", "Change camera"], ["", "Pause"],
+			["", "Next lesson, in training"], ["", "Slow motion, in training"]]
+	var names := [Controls.move_keys() + " / arrows", "Shift", Controls.label("camera"), "Esc",
+			Controls.label("next_lesson"), Controls.label("slow_motion")]
+	if Controls.pad:
+		var ps := Controls.pad == "ps"
+		names[0] = "Left stick"
+		names[1] = "L1 or R2" if ps else "LB or RT"
+		names[3] = "Options" if ps else "Menu"
+		general.append(["Circle" if ps else "B", "Back, in menus"])
+	else:
+		general.append(["F11", "Full screen"])
+		general.append(["Controller", "Connect it and press any button"])
+	for i in names.size():
+		general[i][0] = names[i]
 	for part in [["Rally", Controls.rally_keys()], ["Serve", Controls.serve_keys()], ["General", general]]:
 		var list := column(sides, 8)
 		list.add_child(label(part[0], 22))
@@ -148,6 +161,6 @@ static func controls_panel(parent: Node) -> void:
 		grid.add_theme_constant_override("v_separation", 8)
 		list.add_child(grid)
 		for pair in part[1]:
-			grid.add_child(label(pair[0], 18, ACCENT))
+			grid.add_child(label(pair[0] if part[0] == "General" else Controls.label(pair[0]), 18, ACCENT))
 			grid.add_child(label(pair[1], 18))
-	parent.add_child(label("Every shot: hold the key for power, let go when the ring above your player meets the circle.", 17, SOFT))
+	parent.add_child(label("Every shot: hold the %s for power, let go when the ring above your player meets the circle." % ("button" if Controls.pad else "key"), 17, SOFT))

@@ -47,6 +47,7 @@ var _zone_now := []
 var _done_wait := 0.0
 var _count := 0
 var _deuce := true
+var _seen_changes := 0
 
 
 func _ready() -> void:
@@ -98,8 +99,6 @@ func start_lesson(which: int) -> void:
 	if not Settings.values.keys:
 		hud.keys = []
 	hud.keys_title = "Serves" if serve else "Shots"
-	hud.hint = "%s move and aim    Shift sprint    %s next lesson    %s slow motion    Esc menu" % [
-			Controls.move_keys(), Controls.label("next_lesson"), Controls.label("slow_motion")]
 	_show()
 
 
@@ -115,6 +114,11 @@ func _stand() -> void:
 
 
 func _show() -> void:
+	_seen_changes = Controls.changes
+	var ps := Controls.pad == "ps"
+	hud.hint = "%s move and aim    %s sprint    %s next lesson    %s slow motion    %s menu" % [
+			Controls.move_keys(), Controls.label("sprint") if Controls.pad else "Shift", Controls.label("next_lesson"),
+			Controls.label("slow_motion"), ("Options" if ps else "Menu") if Controls.pad else "Esc"]
 	var lesson: Dictionary = LESSONS[number]
 	hud.lesson = {"title": lesson.title, "text": lesson.text % Controls.label(lesson.key),
 			"progress": progress, "goal": lesson.goal}
@@ -132,6 +136,8 @@ func _set_zone(zone: Array) -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if _seen_changes != Controls.changes:  # switched between keyboard and controller
+		_show()
 	if Input.is_action_just_pressed("next_lesson"):
 		start_lesson(number + 1)
 	if Input.is_action_just_pressed("slow_motion"):
@@ -236,7 +242,7 @@ func _ball_touched(event: int, at: Vector3) -> void:
 
 func _tip(good: bool) -> String:
 	if not _struck_ball:
-		return "Hold a shot key before the ball reaches you, then let go"
+		return "Hold a shot button before the ball reaches you, then let go"
 	var error: float = _shot.rating.error
 	if _shot.rating.quality < 0.9:
 		var way := "early: wait a little longer" if error < 0.0 else "late: let go sooner"

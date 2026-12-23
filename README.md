@@ -4,6 +4,7 @@ A 3D tennis game for Linux, made with Godot 4.8. Pick a professional, an opponen
 and a level, or learn the shots in the training centre.
 
 Play: open **Tennis** from the app menu, or run `godot --path .`
+Use the keyboard or a controller. The game shows the buttons of whichever you used last.
 
 ## Where to change things
 
@@ -33,6 +34,8 @@ Settings and last choices are kept in `~/.local/share/godot/app_userdata/Tennis/
     godot --headless --fixed-fps 120 --path . -s tests/simulate.gd -- 0 2 1 2 0 1200
     # every menu screen and its buttons
     godot --headless --path . -s tests/screens.gd
+    # menus and pause with controller events; add ROBOT_PAD=1 before robot.gd to play with one
+    godot --path . --disable-vsync -s tests/controller.gd
     # frame rate on every court, and pictures of every screen (these open a window)
     godot --path . --disable-vsync -s tests/speed.gd
     godot --path . --disable-vsync -s tests/pictures.gd -- /some/folder

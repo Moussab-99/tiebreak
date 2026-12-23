@@ -16,6 +16,8 @@ var _layer: CanvasLayer
 var _curtain: ColorRect
 var _clicks: Sounds
 var _calm := true
+var _notice: Label
+var _back_armed := false     # Circle went down on this screen
 var _pause: Control
 var _restart: Callable
 
@@ -28,6 +30,7 @@ func _ready() -> void:
 	_clicks = Sounds.new()
 	add_child(_clicks)
 	get_tree().node_added.connect(_give_sound)
+	Input.joy_connection_changed.connect(_pad_changed)
 	_layer = CanvasLayer.new()
 	_layer.layer = 10
 	add_child(_layer)
@@ -46,6 +49,29 @@ func _ready() -> void:
 	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_start_demo()
 	_lift_curtain()
+
+
+func _pad_changed(id: int, connected: bool) -> void:
+	if connected:
+		_tell("%s connected" % ("PlayStation controller" if Controls.family(id) == "ps" else "Controller"))
+	elif Controls.pad and id == Controls.device:
+		_tell("Controller disconnected")
+		if game and not _pause:
+			pause()
+
+
+## A short message at the bottom of any screen.
+func _tell(text: String) -> void:
+	if is_instance_valid(_notice):
+		_notice.queue_free()
+	_notice = UI.label(text, 19)
+	_notice.add_theme_stylebox_override("normal", UI.flat(Color(0.05, 0.08, 0.14, 0.92), UI.ACCENT))
+	_layer.add_child(_notice)
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 60)
+	var shown := _notice.create_tween()
+	shown.tween_interval(3.0)
+	shown.tween_property(_notice, "modulate:a", 0.0, 0.5)
+	shown.tween_callback(_notice.queue_free)
 
 
 func _give_sound(node: Node) -> void:
@@ -168,9 +194,26 @@ func _pause_page(title: String, fill: Callable) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if Controls.notice(event) and Controls.pad:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	elif event is InputEventMouseMotion and event.relative.length() > 2.0:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
 	var start: bool = pad and pad.pressed and pad.button_index == JOY_BUTTON_START
+	# Circle goes back, on release so that it is not also taken as a shot.
+	if pad and pad.button_index == JOY_BUTTON_B:
+		var in_menu := not game or _pause != null
+		if pad.pressed:
+			_back_armed = in_menu
+		elif _back_armed and in_menu:
+			_back_armed = false
+			if _pause:
+				resume()
+			else:
+				menu.show_title()
+			get_viewport().set_input_as_handled()
+		return
 	if start or (key and key.pressed and not key.echo and key.keycode == KEY_ESCAPE):
 		if game:
 			if _pause:

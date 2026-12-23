@@ -169,7 +169,7 @@ func _set_up_serve() -> void:
 		hud.keys = []
 	hud.keys_title = ("Your serve" if serve_number == 1 else "Second serve") if yours else "%s to serve" % far.profile.short
 	hud.hint = "Hold to toss, let go when the ring meets the circle.  Left / right aims, up is harder, down is safer." if yours \
-			else "Hold a shot key, let go when the ring meets the circle.  Directions aim."
+			else "Hold a shot %s, let go when the ring meets the circle.  Directions aim." % ("button" if Controls.pad else "key")
 
 
 func _show_board() -> void:

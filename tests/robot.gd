@@ -28,6 +28,7 @@ var pictures := 0
 var stage := 0
 var finished := false
 var misses := 0
+var pad_down := {}
 
 
 func _initialize() -> void:
@@ -55,7 +56,30 @@ func _settings() -> void:
 			main.start_training({"you": 0, "court": 0, "help": true, "lesson": int(a[3])})
 
 
+## With ROBOT_PAD=1 it holds a controller instead of a keyboard.
+func pad_press(action: String, on: bool) -> void:
+	if pad_down.get(action, false) == on:
+		return
+	pad_down[action] = on
+	if action in ["left", "right", "up", "down"]:
+		var stick := InputEventJoypadMotion.new()
+		var level := action in ["up", "down"]
+		stick.axis = JOY_AXIS_LEFT_Y if level else JOY_AXIS_LEFT_X
+		stick.axis_value = float(pad_down.get("down" if level else "right", false)) - float(pad_down.get("up" if level else "left", false))
+		Input.parse_input_event(stick)
+	else:
+		var b := InputEventJoypadButton.new()
+		b.button_index = {"flat": JOY_BUTTON_A, "topspin": JOY_BUTTON_B, "slice": JOY_BUTTON_X, "lob": JOY_BUTTON_Y,
+				"drop": JOY_BUTTON_RIGHT_SHOULDER, "enter": JOY_BUTTON_A}[action]
+		b.pressed = on
+		Input.parse_input_event(b)
+	Input.flush_buffered_events()
+
+
 func press(action: String, on: bool) -> void:
+	if OS.has_environment("ROBOT_PAD"):
+		pad_press(action, on)
+		return
 	if Input.is_physical_key_pressed(KEYS[action]) == on:
 		return
 	var key := InputEventKey.new()
